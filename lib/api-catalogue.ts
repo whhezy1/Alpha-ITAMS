@@ -8,7 +8,7 @@
  * Keep this in sync with app/api/**, app/actions/** and prisma/schema.prisma.
  */
 
-export const PRODUCTION_BASE_URL = "https://alpha-mead-itams.vercel.app";
+export const PRODUCTION_BASE_URL = "https://api-itams.alphamead.com";
 
 export type HttpEndpoint = {
   id: string;
