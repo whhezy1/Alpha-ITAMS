@@ -4,6 +4,7 @@ import {
   Database,
   FileJson,
   KeyRound,
+  LogOut,
   Server,
   ShieldCheck,
 } from "lucide-react";
@@ -34,7 +35,7 @@ const ExternalUserManager = nextDynamic(() =>
 );
 import { CopyText } from "@/components/CopyText";
 import { ToastProvider } from "@/components/Toast";
-import { Badge, Panel, btn, cn } from "@/components/ui";
+import { Avatar, Badge, Panel, btn, cn } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -178,6 +179,21 @@ export default async function ApiDocsPage() {
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Logo plain />
+          <div className="flex items-center gap-3">
+            <div className="hidden items-center gap-2.5 sm:flex">
+              <Avatar name={session.user.name} hue={session.user.avatarHue} size={30} />
+              <div className="min-w-0">
+                <p className="truncate text-[12px] font-medium text-foreground">{session.user.name}</p>
+                <p className="truncate text-[10px] text-muted-2">{session.role.short}</p>
+              </div>
+            </div>
+            <a
+              href="/api/auth/logout"
+              className={cn(btn.secondary, "h-8 px-2.5 text-[11px]", "flex items-center gap-1.5")}
+            >
+              <LogOut className="h-3.5 w-3.5" /> End session
+            </a>
+          </div>
         </div>
 
         {/* Hero */}
