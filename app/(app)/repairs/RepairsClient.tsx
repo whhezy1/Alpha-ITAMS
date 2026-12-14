@@ -211,7 +211,7 @@ export function RepairsClient({
                         <Badge tone={t.status === "RESOLVED" ? "brand" : t.status === "IN_REPAIR" ? "warning" : "info"}>
                           {t.status.replaceAll("_", " ")}
                         </Badge>
-                        {t.rma && <span className="text-[10px] text-muted-2">RMA {t.rma}</span>}
+
                       </div>
                       <Link href={`/assets/${t.assetId}`} className="mt-1 block truncate text-[13px] font-medium text-foreground hover:text-accent">
                         {t.assetName}
@@ -387,7 +387,7 @@ export function RepairsClient({
                   </select>
                 </Field>
                 <span className="font-[family-name:var(--font-mono)] text-muted">
-                  RMA-{new Date().getFullYear()}-{String(1000 + tickets.length)}
+                  RMA number is auto-generated as AMG-XXXXX-XXXX
                 </span>
                 {canFinance && (
                   <>
