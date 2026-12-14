@@ -15,12 +15,14 @@ export function ReceiveStockForm({
   assetId,
   purchaseOrderId,
   acquisitionCost,
+  warrantyExpiry,
   canFinance,
   orders,
 }: {
   assetId: string;
   purchaseOrderId: string | null;
   acquisitionCost: number | null;
+  warrantyExpiry: string | null;
   canFinance: boolean;
   orders: { id: string; poNumber: string }[];
 }) {
@@ -88,7 +90,9 @@ export function ReceiveStockForm({
       <input
         name="warrantyExpiry"
         type="date"
-        aria-label="Warranty expiry"
+        required
+        defaultValue={warrantyExpiry ?? ""}
+        aria-label="Warranty expiry date"
         className={cn(inputClass, "h-8 text-[11px]")}
       />
       <button
@@ -99,7 +103,8 @@ export function ReceiveStockForm({
         {pending ? "Receiving…" : "Receive"}
       </button>
       <p className="col-span-full text-[10px] text-muted-2">
-        Purchase order and cost must be filled in before this asset can be received into stock.
+        Purchase order, cost and warranty date must be filled in before this asset can be received
+        into stock.
       </p>
     </form>
   );

@@ -211,9 +211,11 @@ export async function receiveStock(formData: FormData): Promise<ReceiveStockResu
   const purchaseDate = str(formData, "purchaseDate")
     ? new Date(str(formData, "purchaseDate")!)
     : asset.purchaseDate ?? new Date();
-  const warrantyExpiry = str(formData, "warrantyExpiry")
-    ? new Date(str(formData, "warrantyExpiry")!)
-    : asset.warrantyExpiry;
+  const warrantyRaw = str(formData, "warrantyExpiry");
+  const warrantyExpiry = warrantyRaw ? new Date(warrantyRaw) : asset.warrantyExpiry;
+  if (!warrantyExpiry || Number.isNaN(warrantyExpiry.getTime())) {
+    return fail("Warranty expiry date is required — fill in the date before receiving into stock.");
+  }
 
   await prisma.asset.update({
     where: { id: assetId },

@@ -230,6 +230,7 @@ export default async function IntakePage() {
                     assetId={asset.id}
                     purchaseOrderId={asset.purchaseOrderId}
                     acquisitionCost={asset.acquisitionCost}
+                    warrantyExpiry={asset.warrantyExpiry ? asset.warrantyExpiry.toISOString().slice(0, 10) : null}
                     canFinance={canFinance}
                     orders={orders}
                   />
