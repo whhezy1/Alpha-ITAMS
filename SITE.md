@@ -71,6 +71,7 @@ The sign-in page (`/`) has a single path: work email + password.
 
 ## Recent Changes
 
+- **14 December 2026** — **Backend sign-in is labelled:** the sign-in panel at the backend address now reads **"Sign in to ITAMS backend"**, so it is obvious whether you are on the backend host or the main site. The main site keeps the normal "Sign in to ITAMS" heading.
 - **14 December 2026** — **Backend now has its own permanent address:** the API & Backend Showcase is served at **https://api-itams.vercel.app** as well as on the main site. The backend host proxies the same deployment instead of redirecting, so the browser address bar stays on the backend domain through sign-in and while using the showcase. Curl examples and the OpenAPI base URL now use that address.
 - **10 December 2026** — **Unread alerts and correct module links:** each alert now shows a small green dot for anything not yet opened, and the dot clears (per signed-in user, per browser) as soon as the alert is clicked. Custody alerts — handover started, handover signed, signature pending, and asset returned — now open the **Custody & Handover** page instead of the individual asset record.
 - **10 December 2026** — **Custody signing is now leadership-only:** IT Managers can still raise handovers and return assets, but the **Sign handover** action is hidden for them and rejected server-side (they no longer hold `custody:sign`); only the **Head of IT** and **Super Admin** can sign. The "Awaiting my signature" KPI is hidden for managers and a read-only note explains who signs.

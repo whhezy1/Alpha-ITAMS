@@ -14,10 +14,13 @@ import { btn, cn, inputClass } from "@/components/ui";
 export function SignInPanel({
   signedInName,
   nextPath,
+  backend,
 }: {
   signedInName?: string | null;
   /** Post-login destination (e.g. /api-docs when gated), already validated server-side. */
   nextPath?: string;
+  /** True when the page is being served at the backend address (api-itams host). */
+  backend?: boolean;
 }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -71,7 +74,7 @@ export function SignInPanel({
             Secure access
           </p>
           <h2 className="mt-1 text-lg font-semibold tracking-tight text-foreground">
-            Sign in to ITAMS
+            Sign in to ITAMS{backend ? " backend" : ""}
           </h2>
         </div>
         <span className="rounded-md border border-border bg-surface-raised px-2 py-1 text-[10px] text-muted">

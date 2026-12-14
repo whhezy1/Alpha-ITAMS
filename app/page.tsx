@@ -13,8 +13,10 @@ import {
   Wrench,
   Zap,
 } from "lucide-react";
+import { headers } from "next/headers";
 import { getSession } from "@/lib/session";
 import { safeNextPath } from "@/lib/safe-next";
+import { isBackendRequest } from "@/lib/request-host";
 import { Logo } from "@/components/Logo";
 import { SignInPanel } from "@/components/SignInPanel";
 
@@ -74,6 +76,7 @@ export default async function LoginPage({
   const session = await getSession();
   const { next } = await searchParams;
   const nextPath = next ? safeNextPath(next, "") : undefined;
+  const backend = isBackendRequest(await headers());
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-background">
@@ -128,7 +131,11 @@ export default async function LoginPage({
           </div>
 
           <div className="animate-fade-up">
-            <SignInPanel signedInName={session?.user.name ?? null} nextPath={nextPath || undefined} />
+            <SignInPanel
+              signedInName={session?.user.name ?? null}
+              nextPath={nextPath || undefined}
+              backend={backend}
+            />
           </div>
         </div>
 
