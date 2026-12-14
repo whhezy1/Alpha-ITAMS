@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "https://alpha-mead-itams.vercel.app/$1"
+    }
+  ]
+}
