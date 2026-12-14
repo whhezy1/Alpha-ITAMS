@@ -130,7 +130,7 @@ export const ROLES: RoleDefinition[] = [
     label: "Internal Control",
     short: "Internal Control",
     description:
-      "Read-only oversight: can sign in and view assets, custody, licences, reports and the Audit Trail, but cannot create or edit assets, users, external users or any other record, and cannot reach the backend editors.",
+      "Read-only oversight: can sign in and view assets, custody, licences, reports and the Audit Trail, and can open the backend read-only (users, external users, asset checker), but cannot create or edit assets, users, external users or any other record.",
     scope: "global",
     permissions: READ_ONLY_PERMISSIONS,
     seedName: "Internal Control",

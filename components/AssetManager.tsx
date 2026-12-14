@@ -81,6 +81,7 @@ export function AssetManager({
   categories,
   sites,
   custodians,
+  canManage = true,
 }: {
   assets: ManagedAsset[];
   total: number;
@@ -88,6 +89,8 @@ export function AssetManager({
   categories: AssetOption[];
   sites: AssetOption[];
   custodians: AssetOption[];
+  /** False for read-only Internal Control accounts: no Edit actions. */
+  canManage?: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -247,7 +250,7 @@ export function AssetManager({
                 <th className="px-4 py-2.5 font-medium">Serial</th>
                 <th className="px-4 py-2.5 font-medium">Status</th>
                 <th className="px-4 py-2.5 font-medium">Checks</th>
-                <th className="px-4 py-2.5 text-right font-medium">Actions</th>
+                {canManage && <th className="px-4 py-2.5 text-right font-medium">Actions</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -286,18 +289,20 @@ export function AssetManager({
                       </span>
                     )}
                   </td>
-                  <td className="px-4 py-2.5">
-                    <div className="flex items-center justify-end">
-                      <button type="button" onClick={() => openEdit(asset)} className={btn.small}>
-                        <Pencil /> Edit
-                      </button>
-                    </div>
-                  </td>
+                  {canManage && (
+                    <td className="px-4 py-2.5">
+                      <div className="flex items-center justify-end">
+                        <button type="button" onClick={() => openEdit(asset)} className={btn.small}>
+                          <Pencil /> Edit
+                        </button>
+                      </div>
+                    </td>
+                  )}
                 </tr>
               ))}
               {visible.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-muted">
+                  <td colSpan={canManage ? 6 : 5} className="px-4 py-8 text-center text-muted">
                     No assets match your filters.
                   </td>
                 </tr>
@@ -308,9 +313,10 @@ export function AssetManager({
       </div>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
         <p className="text-[11px] text-muted-2">
-          Showing {visible.length === 0 ? 0 : (page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)} of {total} assets · {attentionCount} flagged for attention{loading ? " · loading…" : ""}. Edits
-          here write to the same Asset records used by the main web — the Registry, profiles, dashboard,
-          reports and public tracker update immediately, and every change is audit-logged.
+          Showing {visible.length === 0 ? 0 : (page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)} of {total} assets · {attentionCount} flagged for attention{loading ? " · loading…" : ""}.{" "}
+          {canManage
+            ? "Edits here write to the same Asset records used by the main web — the Registry, profiles, dashboard, reports and public tracker update immediately, and every change is audit-logged."
+            : "Read-only view — asset corrections are made by Super Admin / Head of IT accounts."}
         </p>
         <div className="flex items-center gap-1.5 text-[11px] text-muted">
           <button

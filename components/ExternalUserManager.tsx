@@ -57,7 +57,14 @@ function hueFrom(id: string): number {
   return h;
 }
 
-export function ExternalUserManager({ externals }: { externals: ExternalRow[] }) {
+export function ExternalUserManager({
+  externals,
+  canManage = true,
+}: {
+  externals: ExternalRow[];
+  /** False for read-only Internal Control accounts: no create/edit actions. */
+  canManage?: boolean;
+}) {
   const router = useRouter();
   const toast = useToast();
   const [query, setQuery] = useState("");
@@ -190,13 +197,15 @@ export function ExternalUserManager({ externals }: { externals: ExternalRow[] })
             </option>
           ))}
         </select>
-        <button
-          type="button"
-          onClick={() => { setError(""); setEditing("new"); }}
-          className={cn(btn.primary, "ml-auto")}
-        >
-          <Plus /> New external user
-        </button>
+        {canManage && (
+          <button
+            type="button"
+            onClick={() => { setError(""); setEditing("new"); }}
+            className={cn(btn.primary, "ml-auto")}
+          >
+            <Plus /> New external user
+          </button>
+        )}
       </div>
 
       <div className="overflow-hidden rounded-xl border border-border bg-surface">
@@ -210,7 +219,7 @@ export function ExternalUserManager({ externals }: { externals: ExternalRow[] })
                 <th className="px-4 py-2.5 font-medium">Gender</th>
                 <th className="px-4 py-2.5 font-medium">Assets held</th>
                 <th className="px-4 py-2.5 font-medium">Status</th>
-                <th className="px-4 py-2.5 text-right font-medium">Actions</th>
+                {canManage && <th className="px-4 py-2.5 text-right font-medium">Actions</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -236,36 +245,40 @@ export function ExternalUserManager({ externals }: { externals: ExternalRow[] })
                   <td className="px-4 py-2.5">
                     {u.active ? <Badge tone="brand">Active</Badge> : <Badge tone="muted">Deactivated</Badge>}
                   </td>
-                  <td className="px-4 py-2.5">
-                    <div className="flex items-center justify-end gap-1.5">
-                      <button type="button" onClick={() => { setError(""); setEditing(u); }} className={btn.small}>
-                        <Pencil /> Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => toggleActive(u)}
-                        disabled={pending}
-                        className={cn(btn.small, !u.active && "text-accent")}
-                      >
-                        {u.active ? <UserX /> : <UserCheck />}
-                        {u.active ? "Deactivate" : "Reactivate"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => remove(u)}
-                        disabled={pending}
-                        className={cn(btn.small, "text-danger hover:bg-danger/10")}
-                      >
-                        <Trash2 /> Delete
-                      </button>
-                    </div>
-                  </td>
+                  {canManage && (
+                    <td className="px-4 py-2.5">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button type="button" onClick={() => { setError(""); setEditing(u); }} className={btn.small}>
+                          <Pencil /> Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleActive(u)}
+                          disabled={pending}
+                          className={cn(btn.small, !u.active && "text-accent")}
+                        >
+                          {u.active ? <UserX /> : <UserCheck />}
+                          {u.active ? "Deactivate" : "Reactivate"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => remove(u)}
+                          disabled={pending}
+                          className={cn(btn.small, "text-danger hover:bg-danger/10")}
+                        >
+                          <Trash2 /> Delete
+                        </button>
+                      </div>
+                    </td>
+                  )}
                 </tr>
               ))}
               {visible.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-muted">
-                    No external users yet — create the first one to assign assets to people without accounts.
+                  <td colSpan={canManage ? 7 : 6} className="px-4 py-8 text-center text-muted">
+                    {canManage
+                      ? "No external users yet — create the first one to assign assets to people without accounts."
+                      : "No external users yet."}
                   </td>
                 </tr>
               )}

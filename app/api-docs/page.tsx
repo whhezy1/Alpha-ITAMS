@@ -4,6 +4,7 @@ import {
   Database,
   FileJson,
   KeyRound,
+  Lock,
   LogOut,
   Server,
   ShieldCheck,
@@ -74,12 +75,11 @@ export default async function ApiDocsPage() {
   // the sign-in page first and returned here (/?next=/api-docs) after login.
   if (!session) redirect("/?next=%2Fapi-docs");
 
-  // Safety: the backend (user administration + asset checker) is limited to
-  // Super Admin and Head of IT. IT Managers and Internal Control accounts
-  // see a friendly restricted page.
-  if (session.role.key !== "super_admin" && session.role.key !== "head_of_it") {
-    redirect("/access-restricted");
-  }
+  // Safety: IT Managers cannot reach the backend at all. Internal Control
+  // accounts may open it read-only (no create/edit actions anywhere below,
+  // and the server actions reject them); only Super Admin / Head of IT manage.
+  if (session.role.key === "manager") redirect("/access-restricted");
+  const canManageBackend = session.role.key === "super_admin" || session.role.key === "head_of_it";
 
   // Probe, stats, and editing data all fetch in parallel (one batch of
   // round-trips instead of three sequential phases).
@@ -195,6 +195,18 @@ export default async function ApiDocsPage() {
             </a>
           </div>
         </div>
+
+        {!canManageBackend && (
+          <div className="mt-6 flex items-start gap-2.5 rounded-xl border border-line bg-surface px-4 py-3">
+            <Lock className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+            <p className="text-[12px] leading-relaxed text-muted">
+              <strong className="text-foreground">Read-only access.</strong> Your Internal Control
+              account can view users, external users and the asset checker, but cannot create or
+              edit assets, users or external users. Changes are made by Super Admin / Head of IT
+              accounts.
+            </p>
+          </div>
+        )}
 
         {/* Hero */}
         <div className="mt-10 max-w-3xl">
@@ -390,7 +402,7 @@ export default async function ApiDocsPage() {
             </ol>
           </details>
           <ToastProvider>
-            <UserManager users={managedUsers} roles={roleOptions} currentUserId={session.user.id} />
+            <UserManager users={managedUsers} roles={roleOptions} currentUserId={session.user.id} canManage={canManageBackend} />
           </ToastProvider>
         </section>
 
@@ -419,7 +431,7 @@ export default async function ApiDocsPage() {
             </ol>
           </details>
           <ToastProvider>
-            <ExternalUserManager externals={managedExternals} />
+            <ExternalUserManager externals={managedExternals} canManage={canManageBackend} />
           </ToastProvider>
         </section>
 
@@ -458,6 +470,7 @@ export default async function ApiDocsPage() {
               categories={categoryOptions}
               sites={siteOptions}
               custodians={custodianOptions}
+              canManage={canManageBackend}
             />
           </ToastProvider>
         </section>

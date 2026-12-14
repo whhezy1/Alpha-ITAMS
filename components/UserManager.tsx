@@ -95,10 +95,13 @@ export function UserManager({
   users,
   roles,
   currentUserId,
+  canManage = true,
 }: {
   users: ManagedUser[];
   roles: RoleOption[];
   currentUserId: string;
+  /** False for read-only Internal Control accounts: no create/edit actions. */
+  canManage?: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -293,9 +296,11 @@ export function UserManager({
             </option>
           ))}
         </select>
-        <button type="button" onClick={openCreate} className={cn(btn.primary, "ml-auto")}>
-          <Plus /> New user
-        </button>
+        {canManage && (
+          <button type="button" onClick={openCreate} className={cn(btn.primary, "ml-auto")}>
+            <Plus /> New user
+          </button>
+        )}
       </div>
 
       <div className="overflow-hidden rounded-xl border border-border bg-surface">
@@ -307,7 +312,7 @@ export function UserManager({
                 <th className="px-4 py-2.5 font-medium">Email</th>
                 <th className="px-4 py-2.5 font-medium">Role</th>
                 <th className="px-4 py-2.5 font-medium">Status</th>
-                <th className="px-4 py-2.5 text-right font-medium">Actions</th>
+                {canManage && <th className="px-4 py-2.5 text-right font-medium">Actions</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -335,32 +340,34 @@ export function UserManager({
                     <td className="px-4 py-2.5">
                       {user.active ? <Badge tone="brand">Active</Badge> : <Badge tone="muted">Deactivated</Badge>}
                     </td>
-                    <td className="px-4 py-2.5">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button type="button" onClick={() => openEdit(user)} className={btn.small}>
-                          <Pencil /> Edit
-                        </button>
-                        <button type="button" onClick={() => openPassword(user)} className={btn.small}>
-                          <KeyRound /> Password
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => toggleActive(user)}
-                          disabled={pending || (isSelf && user.active)}
-                          title={isSelf && user.active ? "You cannot deactivate your own account" : undefined}
-                          className={cn(btn.small, !user.active && "text-accent")}
-                        >
-                          {user.active ? <UserX /> : <UserCheck />}
-                          {user.active ? "Deactivate" : "Reactivate"}
-                        </button>
-                      </div>
-                    </td>
+                    {canManage && (
+                      <td className="px-4 py-2.5">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button type="button" onClick={() => openEdit(user)} className={btn.small}>
+                            <Pencil /> Edit
+                          </button>
+                          <button type="button" onClick={() => openPassword(user)} className={btn.small}>
+                            <KeyRound /> Password
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleActive(user)}
+                            disabled={pending || (isSelf && user.active)}
+                            title={isSelf && user.active ? "You cannot deactivate your own account" : undefined}
+                            className={cn(btn.small, !user.active && "text-accent")}
+                          >
+                            {user.active ? <UserX /> : <UserCheck />}
+                            {user.active ? "Deactivate" : "Reactivate"}
+                          </button>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 );
               })}
               {visible.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-muted">
+                  <td colSpan={canManage ? 5 : 4} className="px-4 py-8 text-center text-muted">
                     No users match your search.
                   </td>
                 </tr>
