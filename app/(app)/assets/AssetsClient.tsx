@@ -569,8 +569,8 @@ export default function AssetsClient({
                     ))}
                   </select>
                 </Field>
-                <Field label="Manufacturer">
-                  <input name="manufacturer" placeholder="Dell / HP / Cisco…" className={inputClass} />
+                <Field label="Manufacturer" required>
+                  <input name="manufacturer" required placeholder="Dell / HP / Cisco…" className={inputClass} />
                 </Field>
                 <Field label="Model">
                   <input name="model" className={inputClass} />
@@ -623,8 +623,8 @@ export default function AssetsClient({
                 </Field>
                 {canFinance && (
                   <>
-                    <Field label="Acquisition cost">
-                      <input name="acquisitionCost" type="number" step="0.01" placeholder="0" className={inputClass} />
+                    <Field label="Acquisition cost" required>
+                      <input name="acquisitionCost" type="number" step="0.01" min="0.01" required placeholder="0" className={inputClass} />
                     </Field>
                     <Field label="Currency">
                       <select name="currency" defaultValue="NGN" className={selectClass}>
@@ -637,8 +637,8 @@ export default function AssetsClient({
                     </Field>
                   </>
                 )}
-                <Field label="Purchase date">
-                  <input name="purchaseDate" type="date" className={inputClass} />
+                <Field label="Purchase date" required>
+                  <input name="purchaseDate" type="date" required className={inputClass} />
                 </Field>
                 <Field label="Warranty expiry">
                   <input name="warrantyExpiry" type="date" className={inputClass} />
@@ -663,9 +663,15 @@ export default function AssetsClient({
                 </Field>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-                <span className="text-[10px] text-muted-2">
-                  Asset ID is auto-generated as <span className="font-[family-name:var(--font-mono)]">AMG-IT-YYYY-XXXX</span>
-                </span>
+                <div className="flex flex-col gap-1">
+                  <span className="text-[10px] text-muted-2">
+                    Asset name, category, site, manufacturer, acquisition cost and purchase date
+                    must be filled in before registering.
+                  </span>
+                  <span className="text-[10px] text-muted-2">
+                    Asset ID is auto-generated as <span className="font-[family-name:var(--font-mono)]">AMG-IT-YYYY-XXXX</span>
+                  </span>
+                </div>
                 <div className="flex items-center gap-2">
                   <button type="button" onClick={closeModal} className={btn.secondary}>
                     Cancel

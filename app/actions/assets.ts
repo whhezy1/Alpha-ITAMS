@@ -91,13 +91,28 @@ export async function createAsset(formData: FormData): Promise<void> {
   const cost = canFinance ? num(formData, "acquisitionCost") : null;
   const seats = num(formData, "seats");
 
+  // Must-fill registration details (mirrored by `required` in the form and
+  // the footer info line). Cost only applies to finance-permitted creators —
+  // other roles never see the field and cost stays null for them.
+  const manufacturer = str(formData, "manufacturer");
+  if (!manufacturer) {
+    throw new Error("Manufacturer is required — fill in the manufacturer before registering.");
+  }
+  if (canFinance && (cost === null || cost <= 0)) {
+    throw new Error("Acquisition cost is required — fill in the cost before registering.");
+  }
+  const purchaseDate = date(formData, "purchaseDate");
+  if (!purchaseDate) {
+    throw new Error("Purchase date is required — fill in the date before registering.");
+  }
+
   const asset = await prisma.asset.create({
     data: {
       tag,
       name,
       assetType: software ? "SOFTWARE" : "HARDWARE",
       categoryId,
-      manufacturer: str(formData, "manufacturer"),
+      manufacturer,
       model: str(formData, "model"),
       serial: str(formData, "serial"),
       macAddress: str(formData, "macAddress"),
@@ -111,7 +126,7 @@ export async function createAsset(formData: FormData): Promise<void> {
       externalCustodianId: holder.externalCustodianId,
       acquisitionCost: cost,
       currency: canFinance ? (str(formData, "currency") ?? "NGN") : "NGN",
-      purchaseDate: date(formData, "purchaseDate") ?? new Date(),
+      purchaseDate,
       warrantyExpiry: date(formData, "warrantyExpiry"),
       seats: software ? (seats ?? 1) : null,
       assignedSeats: software ? 0 : null,
