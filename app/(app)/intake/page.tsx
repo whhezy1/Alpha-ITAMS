@@ -11,7 +11,8 @@ import {
 } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/guard";
-import { createPurchaseOrder, receiveStock } from "@/app/actions/intake";
+import { createPurchaseOrder } from "@/app/actions/intake";
+import { ReceiveStockForm } from "./ReceiveStockForm";
 import { CURRENCIES } from "@/lib/constants";
 import { dateShort, money } from "@/lib/format";
 import { toNgn, ngn } from "@/lib/currency";
@@ -225,35 +226,13 @@ export default async function IntakePage() {
                   </span>
                 </div>
                 {canWrite && (
-                  <form action={receiveStock} className="mt-2 grid grid-cols-2 gap-2 rounded-lg border border-line bg-surface-raised/50 p-2 sm:grid-cols-4">
-                    <input type="hidden" name="assetId" value={asset.id} />
-                    <select name="purchaseOrderId" defaultValue={asset.purchaseOrderId ?? ""} required className={cn(selectClass, "h-8 text-[11px]")}>
-                      <option value="">PO…</option>
-                      {orders.map((po) => (
-                        <option key={po.id} value={po.id}>
-                          {po.poNumber}
-                        </option>
-                      ))}
-                    </select>
-                    {canFinance ? (
-                      <input
-                        name="acquisitionCost"
-                        type="number"
-                        step="0.01"
-                        defaultValue={asset.acquisitionCost ?? ""}
-                        placeholder="Cost"
-                        className={cn(inputClass, "h-8 text-[11px]")}
-                      />
-                    ) : (
-                      <span className="flex items-center text-[10px] text-muted-2">
-                        Cost and currency are set by Finance.
-                      </span>
-                    )}
-                    <input name="warrantyExpiry" type="date" className={cn(inputClass, "h-8 text-[11px]")} />
-                    <button type="submit" className={cn(btn.small, "h-8 justify-center border-accent/30 bg-accent/10 text-accent")}>
-                      Receive
-                    </button>
-                  </form>
+                  <ReceiveStockForm
+                    assetId={asset.id}
+                    purchaseOrderId={asset.purchaseOrderId}
+                    acquisitionCost={asset.acquisitionCost}
+                    canFinance={canFinance}
+                    orders={orders}
+                  />
                 )}
               </div>
             ))}

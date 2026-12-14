@@ -183,24 +183,30 @@ export async function createPurchaseOrder(formData: FormData): Promise<void> {
   revalidatePath("/dashboard");
 }
 
-export async function receiveStock(formData: FormData): Promise<void> {
+export type ReceiveStockResult = { ok: true } | { ok: false; error: string };
+
+export async function receiveStock(formData: FormData): Promise<ReceiveStockResult> {
   const session = await requireCan("intake:write");
+  const fail = (error: string): ReceiveStockResult => ({ ok: false, error });
+
   const assetId = str(formData, "assetId");
-  if (!assetId) throw new Error("Missing asset.");
+  if (!assetId) return fail("Missing asset.");
 
   const asset = await prisma.asset.findUnique({ where: { id: assetId } });
-  if (!asset) throw new Error("Asset not found.");
-  if (asset.status !== "Ordered") throw new Error("Only ordered assets can be received into stock.");
+  if (!asset) return fail("Asset not found.");
+  if (asset.status !== "Ordered") return fail("Only ordered assets can be received into stock.");
 
   const canFinance = session.can("finance:view");
   const purchaseOrderId = str(formData, "purchaseOrderId") ?? asset.purchaseOrderId;
-  const cost =
-    canFinance && str(formData, "acquisitionCost")
-      ? Number(str(formData, "acquisitionCost"))
-      : asset.acquisitionCost;
+  const costRaw = canFinance ? str(formData, "acquisitionCost") : null;
+  const cost = costRaw ? Number(costRaw) : asset.acquisitionCost;
 
-  if (!purchaseOrderId) throw new Error("Link a purchase order before moving to stock.");
-  if (!cost || cost <= 0) throw new Error("Acquisition cost is required for stock intake.");
+  if (!purchaseOrderId) {
+    return fail("Link a purchase order before receiving into stock — select a PO in this form.");
+  }
+  if (cost === null || !Number.isFinite(cost) || cost <= 0) {
+    return fail("Acquisition cost is required — fill in the cost before receiving into stock.");
+  }
 
   const purchaseDate = str(formData, "purchaseDate")
     ? new Date(str(formData, "purchaseDate")!)
@@ -236,4 +242,5 @@ export async function receiveStock(formData: FormData): Promise<void> {
   revalidatePath("/intake");
   revalidatePath("/assets");
   revalidatePath("/dashboard");
+  return { ok: true };
 }
