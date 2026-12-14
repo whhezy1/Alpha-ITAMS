@@ -5,6 +5,7 @@ import { writeAudit } from "@/lib/audit";
 import { verifyPassword } from "@/lib/password";
 import { ROLE_COOKIE, USER_COOKIE } from "@/lib/session";
 import { safeNextPath } from "@/lib/safe-next";
+import { isBackendRequest } from "@/lib/request-host";
 import { SIGN_IN_ROLES, type RoleKey } from "@/lib/rbac";
 
 const COOKIE_OPTIONS = {
@@ -15,15 +16,18 @@ const COOKIE_OPTIONS = {
 };
 
 export async function POST(req: Request) {
+  // The backend address (api-itams.vercel.app) is backend-only: a successful
+  // sign-in there lands in the API & Backend Showcase, never the main console.
+  const landing = isBackendRequest(req.headers) ? "/api-docs" : "/dashboard";
   let email = "";
   let password = "";
-  let next = "/dashboard";
+  let next = landing;
 
   try {
     const body = (await req.json()) as { email?: unknown; password?: unknown; next?: unknown };
     email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     password = typeof body.password === "string" ? body.password : "";
-    next = safeNextPath(body.next);
+    next = safeNextPath(body.next, landing);
   } catch {
     return NextResponse.json({ ok: false, error: "Invalid sign-in request." }, { status: 400 });
   }

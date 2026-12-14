@@ -75,8 +75,9 @@ export default async function LoginPage({
 }) {
   const session = await getSession();
   const { next } = await searchParams;
-  const nextPath = next ? safeNextPath(next, "") : undefined;
   const backend = isBackendRequest(await headers());
+  // On the backend address, signing in should open the showcase straight away.
+  const nextPath = next ? safeNextPath(next, "") : backend ? "/api-docs" : undefined;
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-background">
