@@ -403,16 +403,18 @@ export function RepairsClient({
                   </>
                 )}
               </div>
-              <div className="flex justify-end gap-2 border-t border-line pt-3">
-                <button type="button" onClick={() => setNewTicket(false)} className={btn.secondary}>
-                  Cancel
-                </button>
-                <button type="submit" className={btn.primary}>
-                  Open ticket
-                </button>
-                <p className="mt-2 text-[10px] font-[family-name:var(--font-mono)] text-muted">
-                  RMA number is auto-generated as AMG-XXXXX-XXXX
+              <div className="flex items-center justify-between border-t border-line pt-3">
+                <p className="text-[10px] font-[family-name:var(--font-mono)] text-muted">
+                  RMA number is auto-generated as RMA-XXXX-XXXX
                 </p>
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => setNewTicket(false)} className={btn.secondary}>
+                    Cancel
+                  </button>
+                  <button type="submit" className={btn.primary}>
+                    Open ticket
+                  </button>
+                </div>
               </div>
             </form>
           </div>
