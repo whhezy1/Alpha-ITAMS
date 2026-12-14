@@ -13,9 +13,10 @@ export const metadata = {
 };
 
 /**
- * Shown when an IT Manager (who can use the main web app but not the
- * backend) lands on /api-docs. Friendly denial instead of a silent bounce
- * to the dashboard: explains the restriction and offers clear next steps.
+ * Shown when an IT Manager or Internal Control account (who can use the
+ * main web app but not the backend) lands on /api-docs. Friendly denial
+ * instead of a silent bounce to the dashboard: explains the restriction
+ * and offers clear next steps.
  */
 export default async function AccessRestrictedPage() {
   const session = await getSession().catch(() => null);
@@ -39,13 +40,13 @@ export default async function AccessRestrictedPage() {
             Backend access restricted
           </p>
           <h1 className="mt-2 text-[22px] font-semibold tracking-tight text-foreground">
-            IT Managers can&apos;t access the backend
+            Your account can&apos;t access the backend
           </h1>
           <p className="mt-3 text-[13px] leading-relaxed text-muted">
             For safety, the backend — user administration, passwords, and the asset checker — is
             limited to <strong className="text-foreground">Super Admin</strong> and{" "}
-            <strong className="text-foreground">Head of IT</strong> accounts. Your IT Manager
-            account works normally in the main ITAMS web app.
+            <strong className="text-foreground">Head of IT</strong> accounts. Your account works
+            normally in the main ITAMS web app.
           </p>
 
           <div className="mt-6 flex flex-col gap-2">

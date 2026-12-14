@@ -1,5 +1,6 @@
 import { prisma } from "./db";
 import { hashPassword } from "./password";
+import { SIGN_IN_ROLES } from "./rbac";
 
 let seedPromise: Promise<void> | null = null;
 
@@ -238,12 +239,16 @@ async function ensureBootstrapAndCleanup(): Promise<void> {
 
   // Existence checks first: on current databases these counts are zero and
   // the updateMany writes are skipped entirely (read-only cold starts).
+  // Sign-in roles are the current set (leadership + read-only Internal
+  // Control). Anything else is a legacy role and migrates to IT Manager —
+  // the list must track SIGN_IN_ROLES or Internal Control accounts would be
+  // silently promoted to Manager on the next sign-in.
   const legacyRoleCount = await prisma.user.count({
-    where: { role: { notIn: ["super_admin", "head_of_it", "manager"] } },
+    where: { role: { notIn: [...SIGN_IN_ROLES] } },
   });
   if (legacyRoleCount > 0) {
     await prisma.user.updateMany({
-      where: { role: { notIn: ["super_admin", "head_of_it", "manager"] } },
+      where: { role: { notIn: [...SIGN_IN_ROLES] } },
       data: { role: "manager" },
     });
   }

@@ -51,8 +51,9 @@ export const getSession = cache(async (): Promise<Session | null> => {
     : await prisma.user.findFirst({ where: { role: roleKey as string }, select });
   if (!user) return null;
 
-  // ITAMS is scoped to IT leadership. Stale cookies from other roles are treated
-  // as signed out so old links cannot reach the console.
+  // ITAMS is scoped to leadership + read-only Internal Control. Stale
+  // cookies from other roles are treated as signed out so old links cannot
+  // reach the console.
   if (!SIGN_IN_ROLES.includes(user.role as RoleKey)) return null;
 
   const role = getRole(user.role);

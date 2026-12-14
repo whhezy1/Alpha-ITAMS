@@ -86,15 +86,16 @@ export async function POST(req: Request) {
       );
     }
 
-    // This deployment is scoped to IT leadership only. Other seeded identities
-    // remain in the database as asset custodians but cannot sign in.
+    // This deployment is scoped to IT leadership plus read-only Internal
+    // Control. Other seeded identities remain in the database as asset
+    // custodians but cannot sign in.
     if (!SIGN_IN_ROLES.includes(user.role as RoleKey)) {
       await logLoginFailure(user, "LOGIN_BLOCKED_ROLE");
       return NextResponse.json(
         {
           ok: false,
           error:
-            "ITAMS is limited to Super Admin, Head of IT and IT Manager accounts. Sign in with a leadership account created in the backend.",
+            "ITAMS is limited to Super Admin, Head of IT, IT Manager and Internal Control accounts. Sign in with an account created in the backend.",
         },
         { status: 403 },
       );

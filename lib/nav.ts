@@ -107,6 +107,8 @@ export const NAV_ITEMS: NavItem[] = [
     permissions: ["settings:write", "auditlog:read"],
     group: "Administration",
     hint: "Categories, thresholds, integrations",
+    // Read-only Internal Control auditors keep to oversight surfaces.
+    hideFor: ["internal_control"],
   },
   {
     href: "/guide",

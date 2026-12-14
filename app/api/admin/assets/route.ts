@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const session = await getSession().catch(() => null);
   if (!session) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-  if (session.role.key === "manager") {
+  if (session.role.key !== "super_admin" && session.role.key !== "head_of_it") {
     return NextResponse.json({ error: "Backend access restricted" }, { status: 403 });
   }
 

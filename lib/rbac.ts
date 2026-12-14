@@ -1,4 +1,4 @@
-export type RoleKey = "super_admin" | "head_of_it" | "manager";
+export type RoleKey = "super_admin" | "head_of_it" | "manager" | "internal_control";
 
 export type Permission =
   | "asset:read"
@@ -52,6 +52,20 @@ const ALL_PERMISSIONS: Permission[] = [
   "finance:view",
   "finance:write",
   "settings:write",
+];
+
+/**
+ * Internal Control set: read-only oversight. These accounts can sign in and
+ * view the estate, custody, licences, reports and the Audit Trail, but hold
+ * no write permission of any kind — every create/edit/sign/approve action is
+ * rejected server-side by requireCan, and the backend editors stay closed.
+ */
+const READ_ONLY_PERMISSIONS: Permission[] = [
+  "asset:read",
+  "custody:read",
+  "license:read",
+  "report:read",
+  "auditlog:read",
 ];
 
 /** Head of IT / IT Manager set: everything except self-scoped ownership and the finance side of dual disposal approval. */
@@ -111,14 +125,32 @@ export const ROLES: RoleDefinition[] = [
     seedName: "IT Manager",
     seedTitle: "IT Manager — full console",
   },
+  {
+    key: "internal_control",
+    label: "Internal Control",
+    short: "Internal Control",
+    description:
+      "Read-only oversight: can sign in and view assets, custody, licences, reports and the Audit Trail, but cannot create or edit assets, users, external users or any other record, and cannot reach the backend editors.",
+    scope: "global",
+    permissions: READ_ONLY_PERMISSIONS,
+    seedName: "Internal Control",
+    seedTitle: "Internal Control — read-only oversight",
+  },
 ];
 
 /**
  * Every role in this deployment can sign in — the backend user section only
- * ever assigns these three roles, so a created user always reflects on the
- * main sign-in page. Kept as a named list so sign-in policy lives in one place.
+ * ever assigns these roles, so a created user always reflects on the main
+ * sign-in page. Kept as a named list so sign-in policy lives in one place.
  */
-export const SIGN_IN_ROLES: RoleKey[] = ["super_admin", "head_of_it", "manager"];
+export const SIGN_IN_ROLES: RoleKey[] = ["super_admin", "head_of_it", "manager", "internal_control"];
+
+/**
+ * Operating leadership roles — the accounts that keep the console running.
+ * Internal Control can sign in but is deliberately NOT leadership: it must
+ * not satisfy "at least one active leadership account" guards.
+ */
+export const LEADERSHIP_ROLES: RoleKey[] = ["super_admin", "head_of_it", "manager"];
 
 /** Roles that may be assigned when creating/editing users in the backend. */
 export const ASSIGNABLE_ROLES: RoleKey[] = SIGN_IN_ROLES;
@@ -128,6 +160,7 @@ const ROLE_RANK: Record<RoleKey, number> = {
   super_admin: 3,
   head_of_it: 2,
   manager: 1,
+  internal_control: 0,
 };
 
 export function roleRank(key: string | undefined | null): number {

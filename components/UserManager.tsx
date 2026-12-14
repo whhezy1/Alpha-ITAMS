@@ -38,6 +38,7 @@ export type ManagedUser = {
 
 const ROLE_GROUPS: Array<{ label: string; keys: string[] }> = [
   { label: "Leadership — all roles can sign in", keys: ["super_admin", "head_of_it", "manager"] },
+  { label: "Read-only oversight — can sign in, cannot edit anything", keys: ["internal_control"] },
 ];
 
 type Dialog =
@@ -152,7 +153,7 @@ export function UserManager({
         setError(result.error);
         return;
       }
-      setNotice(userId ? "User updated." : "User created — they can sign in with the password you set (leadership roles only).");
+      setNotice(userId ? "User updated." : "User created — they can sign in with the password you set.");
       toast?.toast({
         title: userId ? "User updated successfully" : "User created successfully",
         detail: String(fd.get("email") ?? "") || undefined,

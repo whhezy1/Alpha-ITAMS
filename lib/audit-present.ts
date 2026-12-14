@@ -122,6 +122,7 @@ const ROLE_LABELS: Record<string, string> = {
   super_admin: "Super Admin",
   head_of_it: "Head of IT",
   manager: "IT Manager",
+  internal_control: "Internal Control",
 };
 
 const VERBS: Record<string, string> = {

@@ -304,7 +304,9 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
 
               {canWrite && allowed.length > 0 ? (
                 <div className="mt-4 flex flex-wrap items-end gap-2 rounded-xl border border-line bg-surface-raised/50 p-3">
-                  {allowed.map((target) => (
+                  {allowed
+                    .filter((target) => !(asset.status === "Ordered" && target === "In Stock"))
+                    .map((target) => (
                     <form key={target} action={transitionAsset} className="flex items-end gap-2">
                       <input type="hidden" name="assetId" value={asset.id} />
                       <input type="hidden" name="toStatus" value={target} />
@@ -343,11 +345,11 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
                   ))}
                   {asset.status === "Ordered" && (
                     <p className="w-full text-[10px] text-muted-2">
-                      Stock intake requires a linked PO and acquisition cost — complete it on{" "}
+                      Go to{" "}
                       <Link href="/intake" className="text-accent">
                         Procurement Intake
-                      </Link>
-                      .
+                      </Link>{" "}
+                      to continue.
                     </p>
                   )}
                 </div>
