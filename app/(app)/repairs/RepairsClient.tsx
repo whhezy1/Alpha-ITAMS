@@ -386,9 +386,6 @@ export function RepairsClient({
                     ))}
                   </select>
                 </Field>
-                <span className="font-[family-name:var(--font-mono)] text-muted">
-                  RMA number is auto-generated as AMG-XXXXX-XXXX
-                </span>
                 {canFinance && (
                   <>
                     <Field label="Estimated cost">
@@ -413,6 +410,9 @@ export function RepairsClient({
                 <button type="submit" className={btn.primary}>
                   Open ticket
                 </button>
+                <p className="mt-2 text-[10px] font-[family-name:var(--font-mono)] text-muted">
+                  RMA number is auto-generated as AMG-XXXXX-XXXX
+                </p>
               </div>
             </form>
           </div>
