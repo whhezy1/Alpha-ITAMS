@@ -1,9 +1,20 @@
 import { NextResponse } from "next/server";
 import { ROLE_COOKIE, USER_COOKIE } from "@/lib/session";
-import { publicOrigin } from "@/lib/public-origin";
 
-export async function GET(req: Request) {
-  const res = NextResponse.redirect(new URL("/", publicOrigin(req)));
+/**
+ * Sign out and return to the sign-in page.
+ *
+ * The `Location` header is deliberately relative. These routes are also reached
+ * through the api-itams.vercel.app rewrite proxy, where an absolute redirect
+ * built from the internal request URL would send the browser to the main
+ * deployment. A relative target resolves against whatever host the browser
+ * typed, so the address bar stays on the backend domain.
+ */
+export async function GET() {
+  const res = new NextResponse(null, {
+    status: 307,
+    headers: { Location: "/" },
+  });
   res.cookies.delete(ROLE_COOKIE);
   res.cookies.delete(USER_COOKIE);
   return res;

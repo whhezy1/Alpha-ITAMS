@@ -1,13 +1,18 @@
 import { NextResponse } from "next/server";
 import { ROLE_COOKIE, USER_COOKIE } from "@/lib/session";
-import { publicOrigin } from "@/lib/public-origin";
 
 /**
- * Role switching has been retired: ITAMS is scoped to IT Manager accounts.
+ * Role switching has been retired: ITAMS is scoped to IT leadership accounts.
  * Any old bookmarked role-switch link now simply clears the session.
+ *
+ * The `Location` header is relative so the redirect stays on whichever host the
+ * browser used, including the api-itams.vercel.app backend address.
  */
-export async function GET(req: Request) {
-  const res = NextResponse.redirect(new URL("/", publicOrigin(req)));
+export async function GET() {
+  const res = new NextResponse(null, {
+    status: 307,
+    headers: { Location: "/" },
+  });
   res.cookies.delete(ROLE_COOKIE);
   res.cookies.delete(USER_COOKIE);
   return res;
