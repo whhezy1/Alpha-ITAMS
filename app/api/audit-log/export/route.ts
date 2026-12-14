@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { auditWhere } from "@/lib/audit-filter";
+import { describeAudit } from "@/lib/audit-present";
+import { resolveAuditLabels } from "@/lib/audit-labels";
 import { csvEscape } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -34,14 +36,29 @@ export async function GET(req: Request) {
     take: EXPORT_CAP,
   });
 
-  const header = ["Event ID", "UTC timestamp", "Actor", "Action", "Entity type", "Entity ID", "IP", "Before", "After"];
+  const header = ["Event ID", "UTC timestamp", "Actor", "Action", "What changed", "Entity type", "Entity ID", "IP", "Before", "After"];
+  // Name resolution is a convenience: if it fails the export still goes out
+  // with raw ids rather than not at all.
+  const labels = await resolveAuditLabels(logs).catch((error) => {
+    console.error("Audit label lookup failed for export", error);
+    return {};
+  });
   const lines = logs.map((log) => {
     const iso = log.createdAt.toISOString();
+    const { sentence } = describeAudit({
+      action: log.action,
+      entityType: log.entityType,
+      entityId: log.entityId,
+      beforeJson: log.beforeJson,
+      afterJson: log.afterJson,
+      labels,
+    });
     return [
       log.id,
       `${iso.slice(0, 10)} ${iso.slice(11, 19)} UTC`,
       log.actorName,
       log.action,
+      sentence,
       log.entityType,
       log.entityId,
       log.ip,

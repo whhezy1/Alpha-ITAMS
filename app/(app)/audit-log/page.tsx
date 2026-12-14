@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/guard";
 import { auditWhere } from "@/lib/audit-filter";
+import { resolveAuditLabels } from "@/lib/audit-labels";
 import { AuditLogClient } from "./AuditLogClient";
 
 export const dynamic = "force-dynamic";
@@ -52,6 +53,14 @@ export default async function AuditLogPage({
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = Math.min(requestedPage, totalPages);
 
+  // One batched lookup turns raw ids in the payloads (`u_admin`, `v_hp`, …)
+  // into names the reader recognises, for just this page of events. A lookup
+  // hiccup must never take the evidence offline — fall back to raw ids.
+  const labels = await resolveAuditLabels(logs).catch((error) => {
+    console.error("Audit label lookup failed", error);
+    return {};
+  });
+
   return (
     <AuditLogClient
       logs={logs.map((log) => ({
@@ -72,6 +81,7 @@ export default async function AuditLogPage({
       distinctActors={distinctActors.length}
       page={page}
       totalPages={totalPages}
+      labels={labels}
       initialQuery={q}
       initialActor={actor}
       initialEntity={entity}

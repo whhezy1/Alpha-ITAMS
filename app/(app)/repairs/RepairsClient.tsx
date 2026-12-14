@@ -386,9 +386,9 @@ export function RepairsClient({
                     ))}
                   </select>
                 </Field>
-                <Field label="RMA number">
-                  <input name="rmaNumber" placeholder="RMA-…" className={inputClass} />
-                </Field>
+                <span className="font-[family-name:var(--font-mono)] text-muted">
+                  RMA-{new Date().getFullYear()}-{String(1000 + tickets.length)}
+                </span>
                 {canFinance && (
                   <>
                     <Field label="Estimated cost">

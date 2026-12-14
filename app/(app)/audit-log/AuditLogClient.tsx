@@ -4,6 +4,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { auditQueryString } from "@/lib/audit-filter";
+import { describeAudit } from "@/lib/audit-present";
 import {
   ScrollText,
   Search,
@@ -14,7 +15,6 @@ import {
   Users,
   Database,
   Fingerprint,
-  Activity,
   Filter,
   Lock,
   Globe2,
@@ -83,6 +83,7 @@ export function AuditLogClient({
   entities,
   actions,
   canExport,
+  labels,
 }: {
   logs: LogRow[];
   total: number;
@@ -98,6 +99,8 @@ export function AuditLogClient({
   entities: string[];
   actions: string[];
   canExport: boolean;
+  /** Human labels for the ids referenced by this page of events. */
+  labels: Record<string, string>;
 }) {
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
@@ -163,7 +166,7 @@ export function AuditLogClient({
       <PageHeader
         eyebrow="Immutable evidence"
         title="Audit Trail"
-        description="Every mutation is appended with actor, UTC timestamp, source IP, and a structured before/after diff. Records cannot be edited or deleted."
+        description="Every change is recorded with who made it, when, and — in plain language — what changed. The exact before/after payload stays one click away, and records cannot be edited or deleted."
         actions={
           canExport ? (
             <>
@@ -204,7 +207,7 @@ export function AuditLogClient({
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search actor, entity, IP, diff payload…"
+                placeholder="Search actor, entity, IP or any recorded value…"
                 className={cn(inputClass, "pl-8")}
               />
             </div>
@@ -289,7 +292,7 @@ export function AuditLogClient({
                 <th className="px-3 py-2.5 font-medium">Action</th>
                 <th className="px-3 py-2.5 font-medium">Entity</th>
                 <th className="px-3 py-2.5 font-medium">IP</th>
-                <th className="px-3 py-2.5 text-right font-medium">Diff</th>
+                <th className="px-3 py-2.5 text-right font-medium">What changed</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -297,6 +300,8 @@ export function AuditLogClient({
                 const open = expanded.has(log.id);
                 const before = pretty(log.beforeJson);
                 const after = pretty(log.afterJson);
+                const { sentence } = describeAudit({ ...log, labels });
+                const entityLabel = labels[log.entityId];
                 return (
                   <Fragment key={log.id}>
                     <tr
@@ -320,37 +325,45 @@ export function AuditLogClient({
                       </td>
                       <td className="px-3 py-2.5">
                         <span className="text-muted">{log.entityType}</span>
-                        <span className="ml-1 font-[family-name:var(--font-mono)] text-[10px] text-muted-2">
-                          {log.entityId}
+                        <span
+                          className="ml-1 inline-block max-w-[190px] truncate align-bottom text-[11px] text-foreground"
+                          title={log.entityId}
+                        >
+                          {entityLabel ?? log.entityId}
                         </span>
                       </td>
                       <td className="px-3 py-2.5 font-[family-name:var(--font-mono)] text-[10px] text-muted-2">{log.ip}</td>
-                      <td className="px-3 py-2.5 text-right">
-                        <span className="text-[10px] text-muted-2">
-                          {log.beforeJson || log.afterJson ? "View" : "—"}
-                        </span>
+                      <td className="px-3 py-2.5">
+                        <span className="line-clamp-2 text-[11px] leading-snug text-muted">{sentence}</span>
                       </td>
                     </tr>
                     {open && (
                       <tr className="bg-surface-raised">
                         <td colSpan={7} className="px-4 py-3">
-                          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-                            <div>
-                              <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-2">
-                                <Activity className="h-3 w-3" /> Before
-                              </p>
-                              <pre className="max-h-52 overflow-auto rounded-lg border border-line bg-surface-2 p-3 font-[family-name:var(--font-mono)] text-[10px] leading-relaxed text-muted scroll-thin">
-                                {before ?? "No snapshot recorded — this event is additive."}
-                              </pre>
-                            </div>
-                            <div>
-                              <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-2">
-                                <Fingerprint className="h-3 w-3" /> After
-                              </p>
-                              <pre className="max-h-52 overflow-auto rounded-lg border border-line bg-surface-2 p-3 font-[family-name:var(--font-mono)] text-[10px] leading-relaxed text-accent/90 scroll-thin">
-                                {after ?? "No snapshot recorded."}
-                              </pre>
-                            </div>
+                          <div className="rounded-lg border border-line bg-surface-2 px-3 py-2.5">
+                            <p className="text-[12px] leading-relaxed text-foreground">{sentence}</p>
+                            {(before || after) && (
+                              <details className="group mt-2">
+                                <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-2 hover:text-foreground [&::-webkit-details-marker]:hidden">
+                                  <ChevronRight className="h-3 w-3 transition group-open:rotate-90" />
+                                  Raw payload
+                                </summary>
+                                <div className="mt-2 grid grid-cols-1 gap-3 lg:grid-cols-2">
+                                  <div>
+                                    <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-2">Before</p>
+                                    <pre className="max-h-52 overflow-auto rounded-lg border border-line bg-surface p-3 font-[family-name:var(--font-mono)] text-[10px] leading-relaxed text-muted scroll-thin">
+                                      {before ?? "No snapshot recorded."}
+                                    </pre>
+                                  </div>
+                                  <div>
+                                    <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-2">After</p>
+                                    <pre className="max-h-52 overflow-auto rounded-lg border border-line bg-surface p-3 font-[family-name:var(--font-mono)] text-[10px] leading-relaxed text-accent/90 scroll-thin">
+                                      {after ?? "No snapshot recorded."}
+                                    </pre>
+                                  </div>
+                                </div>
+                              </details>
+                            )}
                           </div>
                           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-muted-2">
                             <span className="flex items-center gap-1">
@@ -379,6 +392,8 @@ export function AuditLogClient({
             const open = expanded.has(log.id);
             const before = pretty(log.beforeJson);
             const after = pretty(log.afterJson);
+            const { sentence } = describeAudit({ ...log, labels });
+            const entityLabel = labels[log.entityId];
             return (
               <div key={log.id} className="p-3">
                 <button type="button" onClick={() => toggle(log.id)} className="flex w-full items-start gap-2 text-left">
@@ -389,9 +404,10 @@ export function AuditLogClient({
                       <Badge tone={actionTone(log.action)}>{actionLabel(log.action)}</Badge>
                     </div>
                     <p className="mt-0.5 text-[10px] text-muted-2">
-                      {log.entityType} · {log.entityId}
+                      {log.entityType} · {entityLabel ?? log.entityId}
                     </p>
-                    <p className="font-[family-name:var(--font-mono)] text-[9px] text-muted-2">{utcStamp(log.createdAt)}</p>
+                    <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-muted">{sentence}</p>
+                    <p className="mt-0.5 font-[family-name:var(--font-mono)] text-[9px] text-muted-2">{utcStamp(log.createdAt)}</p>
                   </div>
                   {open ? (
                     <ChevronDown className="h-4 w-4 shrink-0 text-muted-2" />
@@ -401,12 +417,22 @@ export function AuditLogClient({
                 </button>
                 {open && (
                   <div className="mt-2 space-y-2 pl-9">
-                    <pre className="max-h-40 overflow-auto rounded-lg border border-line bg-surface-2 p-2 font-[family-name:var(--font-mono)] text-[10px] text-muted">
-                      {before ?? "No before snapshot."}
-                    </pre>
-                    <pre className="max-h-40 overflow-auto rounded-lg border border-line bg-surface-2 p-2 font-[family-name:var(--font-mono)] text-[10px] text-accent/90">
-                      {after ?? "No after snapshot."}
-                    </pre>
+                    {(before || after) && (
+                      <details className="group">
+                        <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-2 hover:text-foreground [&::-webkit-details-marker]:hidden">
+                          <ChevronRight className="h-3 w-3 transition group-open:rotate-90" />
+                          Raw payload
+                        </summary>
+                        <div className="mt-2 space-y-2">
+                          <pre className="max-h-40 overflow-auto rounded-lg border border-line bg-surface-2 p-2 font-[family-name:var(--font-mono)] text-[10px] text-muted">
+                            {before ?? "No snapshot recorded."}
+                          </pre>
+                          <pre className="max-h-40 overflow-auto rounded-lg border border-line bg-surface-2 p-2 font-[family-name:var(--font-mono)] text-[10px] text-accent/90">
+                            {after ?? "No snapshot recorded."}
+                          </pre>
+                        </div>
+                      </details>
+                    )}
                     <p className="text-[9px] text-muted-2">
                       IP {log.ip} · event {log.id}
                     </p>

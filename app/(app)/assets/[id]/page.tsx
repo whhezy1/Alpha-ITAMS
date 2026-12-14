@@ -24,6 +24,7 @@ import { transitionAsset, updateAsset } from "@/app/actions/assets";
 import { createHandover } from "@/app/actions/custody";
 import { LIFECYCLE_STATES, STATUS_META } from "@/lib/constants";
 import { dateShort, dateTime, daysUntil, money, relative } from "@/lib/format";
+import { describeAudit } from "@/lib/audit-present";
 import { PrintButton } from "@/components/PrintButton";
 import {
   Badge,
@@ -104,6 +105,42 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
     (asset.externalCustodian
       ? `${asset.externalCustodian.firstName} ${asset.externalCustodian.lastName}`
       : null);
+
+  // Names for the ids that appear in this asset's audit snapshots, so the
+  // timeline reads "custodian Corp it" instead of "custodian cmxebeig…".
+  const auditLabels: Record<string, string> = {
+    [asset.id]: `${asset.tag} (${asset.name})`,
+    [asset.category.id]: asset.category.name,
+    ...(asset.site ? { [asset.site.id]: asset.site.name } : {}),
+    ...(asset.custodian ? { [asset.custodian.id]: asset.custodian.name } : {}),
+    ...(asset.externalCustodian
+      ? {
+          [asset.externalCustodian.id]:
+            `${asset.externalCustodian.firstName} ${asset.externalCustodian.lastName}`.trim(),
+        }
+      : {}),
+    ...(asset.purchaseOrder ? { [asset.purchaseOrder.id]: asset.purchaseOrder.poNumber } : {}),
+  };
+  for (const record of asset.custody) {
+    auditLabels[record.id] = asset.tag;
+    if (record.toUser) auditLabels[record.toUser.id] = record.toUser.name;
+    if (record.fromUser) auditLabels[record.fromUser.id] = record.fromUser.name;
+    if (record.signedBy) auditLabels[record.signedBy.id] = record.signedBy.name;
+    if (record.externalUser) {
+      auditLabels[record.externalUser.id] =
+        `${record.externalUser.firstName} ${record.externalUser.lastName}`.trim();
+    }
+  }
+  for (const request of asset.disposalRequests) auditLabels[request.id] = asset.tag;
+  for (const repair of asset.repairs) {
+    auditLabels[repair.id] = repair.ticketNo;
+    if (repair.vendor) auditLabels[repair.vendor.id] = repair.vendor.name;
+  }
+  for (const seat of asset.licenseSeats) {
+    auditLabels[seat.id] = `${seat.user.name} (${asset.tag})`;
+    auditLabels[seat.user.id] = seat.user.name;
+  }
+  if (asset.purchaseOrder) auditLabels[asset.purchaseOrder.vendor.id] = asset.purchaseOrder.vendor.name;
 
   const qrDataUrl = await QRCode.toDataURL(asset.tag, {
     margin: 1,
@@ -479,12 +516,9 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
                       <span className="font-medium">{log.actorName}</span>{" "}
                       <span className="text-muted">{log.action.replaceAll("_", " ").toLowerCase()}</span>
                     </p>
-                    {(log.beforeJson || log.afterJson) && (
-                      <p className="mt-0.5 truncate font-[family-name:var(--font-mono)] text-[10px] text-muted-2">
-                        {log.beforeJson ? `${log.beforeJson} → ` : ""}
-                        {log.afterJson ?? ""}
-                      </p>
-                    )}
+                    <p className="mt-0.5 text-[11px] leading-snug text-muted">
+                      {describeAudit({ ...log, labels: auditLabels }).sentence}
+                    </p>
                   </div>
                   <span className="shrink-0 text-[10px] text-muted-2">{relative(log.createdAt)}</span>
                 </div>

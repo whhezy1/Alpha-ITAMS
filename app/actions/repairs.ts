@@ -29,15 +29,16 @@ export async function openRepair(formData: FormData): Promise<void> {
 
   const count = await prisma.repairTicket.count();
   const ticketNo = `RMA-${new Date().getFullYear()}-${String(201 + count)}`;
+  const rmaNumber = `RMA-${new Date().getFullYear()}-${String(1000 + count)}`;
 
   const ticket = await prisma.repairTicket.create({
     data: {
       ticketNo,
+      rmaNumber,
       assetId,
       issue,
       status: "OPEN",
       vendorId: str(formData, "vendorId"),
-      rmaNumber: str(formData, "rmaNumber"),
       openedById: session.user.id,
       cost: str(formData, "cost") ? Number(str(formData, "cost")) : null,
       currency: str(formData, "currency") ?? "NGN",
