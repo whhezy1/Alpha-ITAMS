@@ -410,7 +410,12 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
                 <p className="px-4 py-6 text-center text-xs text-muted-2">No custody records yet.</p>
               )}
             </div>
+            {/* Assign form lives here only while the asset is Available; once
+                assigned it disappears completely (transfers go through
+                Custody & Handover) and reappears when the asset returns to
+                stock. A pending first issue keeps its signpost note. */}
             {canCustody &&
+              asset.status === "In Stock" &&
               (pendingHandoverExists ? (
                 <p className="border-t border-line px-4 py-2.5 text-[11px] text-muted-2">
                   Handover awaiting signature — sign it from{" "}
@@ -419,7 +424,7 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
                   </Link>
                   .
                 </p>
-              ) : asset.status === "In Stock" || asset.status === "Assigned" ? (
+              ) : (
                 <CustodyAssignForm
                   assetId={asset.id}
                   custodians={custodians.map((u) => ({ id: u.id, name: u.name }))}
@@ -429,10 +434,6 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
                     department: u.department,
                   }))}
                 />
-              ) : (
-                <p className="border-t border-line px-4 py-2.5 text-[11px] text-muted-2">
-                  Only available or assigned assets can start a handover.
-                </p>
               ))}
           </Panel>
 
