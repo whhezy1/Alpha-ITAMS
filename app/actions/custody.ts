@@ -19,8 +19,16 @@ export async function createHandover(formData: FormData): Promise<void> {
 
   const asset = await prisma.asset.findUnique({ where: { id: assetId } });
   if (!asset) throw new Error("Asset not found.");
-  if (asset.status === "Retired/Disposed" || asset.status === "Missing/Lost") {
-    throw new Error("This asset is not available for custody assignment.");
+  if (asset.status !== "In Stock" && asset.status !== "Assigned") {
+    throw new Error("Only available or assigned assets can start a handover.");
+  }
+
+  const pendingHandover = await prisma.custodyRecord.findFirst({
+    where: { assetId, status: "PENDING" },
+    select: { id: true },
+  });
+  if (pendingHandover) {
+    throw new Error("This asset already has a handover awaiting signature.");
   }
 
   // Recipient may be a sign-in account (plain id) or a backend-created

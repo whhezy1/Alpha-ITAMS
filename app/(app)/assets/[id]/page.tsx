@@ -100,6 +100,7 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
   const canWrite = session.can("asset:write");
   const canFinance = session.can("finance:view");
   const canCustody = session.can("custody:write");
+  const canRepair = session.can("repair:write");
   const custodianDisplay =
     asset.custodian?.name ??
     (asset.externalCustodian
@@ -306,8 +307,20 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
                 <div className="mt-4 flex flex-wrap items-end gap-2 rounded-xl border border-line bg-surface-raised/50 p-3">
                   {allowed
                     .filter((target) => !(asset.status === "Ordered" && target === "In Stock"))
-                    .map((target) => (
-                    <form key={target} action={transitionAsset} className="flex items-end gap-2">
+                    .map((target) =>
+                      target === "Under Repair" && canRepair ? (
+                        // Moving to Under Repair goes straight to the ticket
+                        // form (asset pre-selected); submitting the ticket is
+                        // what flips the status, so cancelling changes nothing.
+                        <Link
+                          key={target}
+                          href={`/repairs?assetId=${asset.id}&new=1`}
+                          className={btn.secondary}
+                        >
+                          Move to {STATUS_META[target]?.label ?? target}
+                        </Link>
+                      ) : (
+                        <form key={target} action={transitionAsset} className="flex items-end gap-2">
                       <input type="hidden" name="assetId" value={asset.id} />
                       <input type="hidden" name="toStatus" value={target} />
                       {target === "Assigned" && !asset.custodianId && (
@@ -471,11 +484,16 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
                 <p className="px-4 py-6 text-center text-xs text-muted-2">No repair history.</p>
               )}
             </div>
-            <div className="border-t border-line px-4 py-2.5">
-              <Link href="/repairs" className="text-[11px] text-accent hover:underline">
-                Open a repair ticket →
-              </Link>
-            </div>
+            {canRepair && (
+              <div className="border-t border-line px-4 py-2.5">
+                <Link
+                  href={`/repairs?assetId=${asset.id}&new=1`}
+                  className="text-[11px] text-accent hover:underline"
+                >
+                  Open a repair ticket →
+                </Link>
+              </div>
+            )}
           </Panel>
 
           {asset.assetType === "SOFTWARE" && (

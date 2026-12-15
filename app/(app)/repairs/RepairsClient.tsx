@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 import {
   Wrench,
   Plus,
@@ -73,6 +74,7 @@ export function RepairsClient({
   assets,
   canWrite,
   canFinance,
+  initialTicketAssetId,
 }: {
   tickets: Ticket[];
   loaners: Loaner[];
@@ -82,12 +84,24 @@ export function RepairsClient({
   assets: { id: string; tag: string; name: string; status: string }[];
   canWrite: boolean;
   canFinance: boolean;
+  /** Deep-linked from an asset profile: auto-open the ticket modal for this asset. */
+  initialTicketAssetId?: string | null;
 }) {
   const toast = useToast();
+  const router = useRouter();
   const [tab, setTab] = useState<"tickets" | "loaners">("tickets");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
-  const [newTicket, setNewTicket] = useState(false);
+  const [newTicket, setNewTicket] = useState(Boolean(initialTicketAssetId));
+  const [ticketAssetId, setTicketAssetId] = useState(initialTicketAssetId ?? "");
+
+  // Deep link (?new=1&assetId=…): the modal starts open (state above); strip
+  // the params once so a refresh or back-navigation doesn't reopen it.
+  useEffect(() => {
+    if (initialTicketAssetId) {
+      router.replace("/repairs", { scroll: false });
+    }
+  }, [initialTicketAssetId, router]);
   const [newLoaner, setNewLoaner] = useState(false);
 
   const filtered = useMemo(() => {
@@ -122,7 +136,14 @@ export function RepairsClient({
               <button type="button" onClick={() => setNewLoaner(true)} className={btn.secondary}>
                 <PackageCheck /> Check out loaner
               </button>
-              <button type="button" onClick={() => setNewTicket(true)} className={btn.primary}>
+              <button
+                type="button"
+                onClick={() => {
+                  setTicketAssetId("");
+                  setNewTicket(true);
+                }}
+                className={btn.primary}
+              >
                 <Plus /> Open repair ticket
               </button>
             </>
@@ -351,6 +372,7 @@ export function RepairsClient({
                 try {
                   await openRepair(fd);
                   toast?.toast({ title: "Repair ticket opened successfully" });
+                  setTicketAssetId("");
                   setNewTicket(false);
                 } catch (e) {
                   toast?.toast({
@@ -363,7 +385,13 @@ export function RepairsClient({
               className="space-y-3 p-5"
             >
               <Field label="Asset" required>
-                <select name="assetId" required className={selectClass}>
+                <select
+                  name="assetId"
+                  required
+                  value={ticketAssetId}
+                  onChange={(e) => setTicketAssetId(e.target.value)}
+                  className={selectClass}
+                >
                   <option value="">Select asset…</option>
                   {assets.map((a) => (
                     <option key={a.id} value={a.id}>
@@ -373,7 +401,7 @@ export function RepairsClient({
                 </select>
               </Field>
               <Field label="Issue description" required>
-                <textarea name="issue" required rows={3} placeholder="Describe the fault, symptoms, and field impact…" className={cn(inputClass, "h-auto py-2")} />
+                <textarea autoFocus name="issue" required rows={3} placeholder="Describe the fault, symptoms, and field impact…" className={cn(inputClass, "h-auto py-2")} />
               </Field>
               <div className="grid grid-cols-2 gap-2">
                 <Field label="Vendor / OEM">

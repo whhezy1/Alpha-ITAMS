@@ -61,6 +61,13 @@ type ActiveRow = {
   updatedAt: string;
 };
 
+type AvailableRow = {
+  id: string;
+  tag: string;
+  name: string;
+  site: string;
+};
+
 type ReturnRow = {
   id: string;
   tag: string;
@@ -80,6 +87,7 @@ const FLAGS: Record<string, string> = { NG: "🇳🇬", GH: "🇬🇭", CI: "�
 export function CustodyClient({
   pending,
   active,
+  available,
   returns,
   people,
   canWrite,
@@ -88,6 +96,7 @@ export function CustodyClient({
 }: {
   pending: PendingRow[];
   active: ActiveRow[];
+  available: AvailableRow[];
   returns: ReturnRow[];
   people: Person[];
   canWrite: boolean;
@@ -494,12 +503,25 @@ export function CustodyClient({
             >
               <Field label="Asset" required>
                 <select name="assetId" required className={selectClass}>
-                  <option value="">Select assigned asset…</option>
-                  {active.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.tag} — {a.name} ({a.custodian})
-                    </option>
-                  ))}
+                  <option value="">Select asset…</option>
+                  {available.length > 0 && (
+                    <optgroup label="Available (new handover)">
+                      {available.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.tag} — {a.name} (Available · {a.site})
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                  {active.length > 0 && (
+                    <optgroup label="Currently assigned (transfer)">
+                      {active.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.tag} — {a.name} ({a.custodian})
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
                 </select>
               </Field>
               <Field label="New custodian" required>

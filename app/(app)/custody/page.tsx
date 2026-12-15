@@ -25,7 +25,13 @@ export default async function CustodyPage() {
       ? { status: "SIGNED", asset: { siteId } }
       : { status: "SIGNED" };
 
-  const [pending, active, returns, people, externalPeople] = await Promise.all([
+  const availableWhere = selfId
+    ? { status: "In Stock", custodianId: selfId }
+    : siteId
+      ? { status: "In Stock", siteId }
+      : { status: "In Stock" };
+
+  const [pending, active, available, returns, people, externalPeople] = await Promise.all([
     prisma.custodyRecord.findMany({
       where: pendingWhere,
       include: {
@@ -40,6 +46,11 @@ export default async function CustodyPage() {
       where: activeWhere,
       include: { category: true, site: true, country: true, custodian: true, externalCustodian: true },
       orderBy: { updatedAt: "desc" },
+    }),
+    prisma.asset.findMany({
+      where: availableWhere,
+      include: { category: true, site: true },
+      orderBy: { tag: "asc" },
     }),
     prisma.custodyRecord.findMany({
       where: returnsWhere,
@@ -91,6 +102,12 @@ export default async function CustodyPage() {
         custodianId: a.custodianId,
         condition: a.condition,
         updatedAt: a.updatedAt.toISOString(),
+      }))}
+      available={available.map((a) => ({
+        id: a.id,
+        tag: a.tag,
+        name: a.name,
+        site: a.site?.name ?? "—",
       }))}
       returns={returns.map((c) => ({
         id: c.id,

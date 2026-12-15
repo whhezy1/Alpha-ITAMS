@@ -5,7 +5,11 @@ import { RepairsClient } from "./RepairsClient";
 
 export const dynamic = "force-dynamic";
 
-export default async function RepairsPage() {
+export default async function RepairsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
   const session = await requireSession();
   const scope = assetScope(session);
   const selfId = session.role.scope === "self" ? session.user.id : null;
@@ -41,8 +45,19 @@ export default async function RepairsPage() {
     }),
   ]);
 
+  // Deep link from an asset profile's "Move to Under Repair" / "Open a
+  // repair ticket": /repairs?assetId=<id>&new=1 auto-opens the ticket modal
+  // with that asset pre-selected (only when the asset is in the pick-list).
+  const params = await searchParams;
+  const requestedAssetId = typeof params.assetId === "string" ? params.assetId : null;
+  const initialTicketAssetId =
+    params.new === "1" && requestedAssetId && assets.some((a) => a.id === requestedAssetId)
+      ? requestedAssetId
+      : null;
+
   return (
     <RepairsClient
+      initialTicketAssetId={initialTicketAssetId}
       tickets={tickets.map((t) => ({
         id: t.id,
         ticketNo: t.ticketNo,
