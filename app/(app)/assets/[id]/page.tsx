@@ -45,7 +45,9 @@ export const dynamic = "force-dynamic";
 
 const ALLOWED: Record<string, string[]> = {
   Ordered: ["In Stock"],
-  "In Stock": ["Assigned", "Retired/Disposed"],
+  // No direct lifecycle assignment from stock: custodians are assigned only
+  // through a signed handover (see the message in the lifecycle panel).
+  "In Stock": ["Retired/Disposed"],
   Assigned: ["Under Repair", "Missing/Lost", "In Stock", "Retired/Disposed"],
   "Under Repair": ["Assigned", "In Stock", "Missing/Lost"],
   "Missing/Lost": ["In Stock", "Retired/Disposed"],
@@ -311,7 +313,7 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
                 })}
               </div>
 
-              {canWrite && allowed.length > 0 ? (
+              {canWrite && (allowed.length > 0 || asset.status === "In Stock") ? (
                 <div className="mt-4 flex flex-wrap items-end gap-2 rounded-xl border border-line bg-surface-raised/50 p-3">
                   <LifecycleActions
                     assetId={asset.id}
@@ -330,6 +332,18 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
                     }))}
                     canRepair={canRepair}
                   />
+                  {asset.status === "In Stock" && (
+                    <p className="w-full text-[11px] text-muted">
+                      Assign below or go to{" "}
+                      <Link
+                        href={`/custody?assetId=${asset.id}&new=1`}
+                        className="text-accent hover:underline"
+                      >
+                        Custody &amp; Handover
+                      </Link>
+                      .
+                    </p>
+                  )}
                   {asset.status === "Ordered" && (
                     <p className="w-full text-[10px] text-muted-2">
                       Go to{" "}

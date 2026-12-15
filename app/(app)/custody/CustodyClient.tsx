@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Handshake,
   PenLine,
@@ -93,6 +94,7 @@ export function CustodyClient({
   canWrite,
   canSign,
   currentUserId,
+  initialHandoverAssetId,
 }: {
   pending: PendingRow[];
   active: ActiveRow[];
@@ -102,11 +104,23 @@ export function CustodyClient({
   canWrite: boolean;
   canSign: boolean;
   currentUserId: string;
+  /** Deep-linked from an asset profile: auto-open the handover modal for this asset. */
+  initialHandoverAssetId?: string | null;
 }) {
   const toast = useToast();
   const [tab, setTab] = useState<"pending" | "active" | "history">("pending");
   const [query, setQuery] = useState("");
-  const [newOpen, setNewOpen] = useState(false);
+  const router = useRouter();
+  const [newOpen, setNewOpen] = useState(() => canWrite && Boolean(initialHandoverAssetId));
+  const [handoverAssetId, setHandoverAssetId] = useState(initialHandoverAssetId ?? "");
+
+  // Deep link (?new=1&assetId=…): modal starts open (state above); strip the
+  // params once so a refresh or back-navigation doesn't reopen it.
+  useEffect(() => {
+    if (initialHandoverAssetId) {
+      router.replace("/custody", { scroll: false });
+    }
+  }, [initialHandoverAssetId, router]);
   const [signing, setSigning] = useState<PendingRow | null>(null);
   const [signedName, setSignedName] = useState("");
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -200,7 +214,14 @@ export function CustodyClient({
         actions={
           <>
             {canWrite && (
-              <button type="button" onClick={() => setNewOpen(true)} className={btn.primary}>
+              <button
+                type="button"
+                onClick={() => {
+                  setHandoverAssetId("");
+                  setNewOpen(true);
+                }}
+                className={btn.primary}
+              >
                 <Plus /> New handover
               </button>
             )}
@@ -508,6 +529,7 @@ export function CustodyClient({
                     return;
                   }
                   toast?.toast({ title: "Handover started successfully" });
+                  setHandoverAssetId("");
                   setNewOpen(false);
                 } catch (e) {
                   toast?.toast({
@@ -520,7 +542,13 @@ export function CustodyClient({
               className="space-y-3 p-5"
             >
               <Field label="Asset" required>
-                <select name="assetId" required className={selectClass}>
+                <select
+                  name="assetId"
+                  required
+                  value={handoverAssetId}
+                  onChange={(e) => setHandoverAssetId(e.target.value)}
+                  className={selectClass}
+                >
                   <option value="">Select asset…</option>
                   {availableForSelect.length > 0 && (
                     <optgroup label="Available (new handover)">

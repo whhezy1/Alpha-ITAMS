@@ -45,7 +45,9 @@ function parseHolder(value: string | null): {
 
 const ALLOWED: Record<string, string[]> = {
   Ordered: ["In Stock"],
-  "In Stock": ["Assigned", "Retired/Disposed"],
+  // No direct lifecycle assignment from stock: custodians are assigned only
+  // through a signed handover (createHandover + signHandover).
+  "In Stock": ["Retired/Disposed"],
   Assigned: ["Under Repair", "Missing/Lost", "In Stock", "Retired/Disposed"],
   "Under Repair": ["Assigned", "In Stock", "Missing/Lost"],
   "Missing/Lost": ["In Stock", "Retired/Disposed"],
@@ -184,6 +186,16 @@ export async function transitionAsset(formData: FormData): Promise<TransitionRes
 
   if (toStatus === "Assigned" && !str(formData, "custodianId") && !asset.custodianId && !asset.externalCustodianId) {
     return fail("A named custodian is required before assignment — choose a custodian first.");
+  }
+
+  if (toStatus === "Assigned") {
+    const pendingHandover = await prisma.custodyRecord.findFirst({
+      where: { assetId, status: "PENDING" },
+      select: { id: true },
+    });
+    if (pendingHandover) {
+      return fail("This asset already has a handover awaiting signature — sign it from Custody & Handover instead of assigning here.");
+    }
   }
 
   if (toStatus === "In Stock" && asset.status === "Ordered") {

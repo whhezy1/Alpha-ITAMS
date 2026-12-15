@@ -4,7 +4,11 @@ import { CustodyClient } from "./CustodyClient";
 
 export const dynamic = "force-dynamic";
 
-export default async function CustodyPage() {
+export default async function CustodyPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
   const session = await requireSession();
   const selfId = session.role.scope === "self" ? session.user.id : null;
   const siteId = session.role.scope === "site" ? session.user.siteId : null;
@@ -70,8 +74,21 @@ export default async function CustodyPage() {
     }),
   ]);
 
+  // Deep link from an asset profile ("Assign below or go to Custody &
+  // Handover"): /custody?assetId=<id>&new=1 auto-opens the handover modal
+  // with that asset pre-selected (from either picker group).
+  const params = await searchParams;
+  const requestedAssetId = typeof params.assetId === "string" ? params.assetId : null;
+  const initialHandoverAssetId =
+    params.new === "1" &&
+    requestedAssetId &&
+    (available.some((a) => a.id === requestedAssetId) || active.some((a) => a.id === requestedAssetId))
+      ? requestedAssetId
+      : null;
+
   return (
     <CustodyClient
+      initialHandoverAssetId={initialHandoverAssetId}
       pending={pending.map((c) => ({
         id: c.id,
         assetId: c.asset.id,
