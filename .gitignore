@@ -43,3 +43,7 @@ next-env.d.ts
 # ShipStudio metadata
 .shipstudio/
 .neon
+
+# Legacy local SQLite database (production runs on Neon Postgres)
+/prisma/dev.db
+*.db-journal

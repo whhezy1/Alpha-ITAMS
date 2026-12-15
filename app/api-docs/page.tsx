@@ -257,19 +257,19 @@ export default async function ApiDocsPage() {
           <StatusTile
             icon={Database}
             label="Database"
-            value="SQLite via Prisma"
-            sub="20 tables — schema below. On Vercel the seeded DB is copied to a writable /tmp instance."
+            value="Neon Postgres"
+            sub="Lakebase Postgres via Prisma — 21 tables, schema below."
           />
           <StatusTile
             icon={KeyRound}
             label="Authentication"
             value="Cookie session"
-            sub="httpOnly itams_uid + itams_role cookies, 7-day lifetime. Leadership + Internal Control accounts."
+            sub="httpOnly signed itams_session token, 7-day lifetime. Leadership + Internal Control accounts."
           />
           <StatusTile
             icon={ShieldCheck}
             label="Authorization"
-            value="20 permissions"
+            value="19 permissions"
             sub="Enforced server-side on every route handler and server action (requireCan)."
           />
         </div>

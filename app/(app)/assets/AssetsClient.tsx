@@ -513,7 +513,15 @@ export default function AssetsClient({
               action={async (fd) => {
                 const assetName = String(fd.get("name") ?? "") || undefined;
                 try {
-                  await createAsset(fd);
+                  const result = await createAsset(fd);
+                  if (!result.ok) {
+                    toast?.toast({
+                      title: "Could not register asset",
+                      detail: result.error,
+                      tone: "error",
+                    });
+                    return;
+                  }
                   toast?.toast({ title: "Asset created successfully", detail: assetName });
                   closeModal();
                 } catch (e) {

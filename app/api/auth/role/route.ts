@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ROLE_COOKIE, USER_COOKIE } from "@/lib/session";
+import { ROLE_COOKIE, SESSION_COOKIE, USER_COOKIE } from "@/lib/session";
 
 /**
  * Role switching has been retired: ITAMS is scoped to IT leadership accounts.
@@ -13,6 +13,7 @@ export async function GET() {
     status: 307,
     headers: { Location: "/" },
   });
+  res.cookies.delete(SESSION_COOKIE);
   res.cookies.delete(ROLE_COOKIE);
   res.cookies.delete(USER_COOKIE);
   return res;

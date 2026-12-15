@@ -7,9 +7,9 @@ export const dynamic = "force-dynamic";
 
 /**
  * Health probe for the backend showcase (/api-docs).
- * Anonymous callers receive a minimal payload; an IT Manager session also
- * receives live record counts. Sensitive fields (including password hashes)
- * are never part of the payload.
+ * Anonymous callers receive a minimal payload; a Super Admin or Head of IT
+ * session also receives live record counts. Sensitive fields (including
+ * password hashes) are never part of the payload.
  */
 export async function GET() {
   let database: "connected" | "unreachable" = "connected";

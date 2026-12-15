@@ -170,7 +170,9 @@ export function roleRank(key: string | undefined | null): number {
 export const ROLE_MAP = new Map(ROLES.map((r) => [r.key, r]));
 
 export function getRole(key: string | undefined | null): RoleDefinition {
-  return ROLE_MAP.get((key ?? "") as RoleKey) ?? ROLE_MAP.get("manager") ?? ROLES[0];
+  // Fail safe to least privilege: an unknown/legacy role key must never
+  // inherit a write-capable role by accident.
+  return ROLE_MAP.get((key ?? "") as RoleKey) ?? ROLE_MAP.get("internal_control") ?? ROLES[0];
 }
 
 export function can(roleKey: string | undefined | null, permission: Permission): boolean {

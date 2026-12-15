@@ -75,17 +75,18 @@ export const HTTP_ENDPOINTS: HttpEndpoint[] = [
     path: "/api/auth/login",
     title: "Sign in with email + password",
     description:
-      "Verifies credentials server-side and sets httpOnly session cookies (itams_uid, itams_role, 7-day lifetime). This deployment accepts IT Manager accounts only — other roles receive 403.",
+      "Verifies credentials server-side and sets a signed httpOnly session token (itams_session, 7-day lifetime). Accepts Super Admin, Head of IT, IT Manager and read-only Internal Control accounts — other roles receive 403. Repeated failures are throttled.",
     access: "Public (credentials required)",
     secured: false,
     curl: `curl -i -X POST ${PRODUCTION_BASE_URL}/api/auth/login \\
   -H "Content-Type: application/json" \\
   -d '{"email":"admin@alphamead.com","password":"<your-password>"}'`,
     responses: [
-      "200 { ok: true, redirect: \"/dashboard\", role: \"manager\" } + Set-Cookie",
+      "200 { ok: true, redirect: \"/dashboard\", role: \"<role>\" } + Set-Cookie (signed token)",
       "400 missing email or password",
       "401 wrong email or password",
-      "403 account role is not IT Manager",
+      "403 account role cannot sign in",
+      "429 too many failed attempts — wait and retry",
     ],
   },
   {
@@ -98,8 +99,8 @@ export const HTTP_ENDPOINTS: HttpEndpoint[] = [
       "Clears the session cookies and redirects to the sign-in page.",
     access: "Session cookie",
     secured: true,
-    curl: `curl -i ${PRODUCTION_BASE_URL}/api/auth/logout -H "Cookie: itams_uid=<id>; itams_role=manager"`,
-    responses: ["302 redirect to / with cookies cleared"],
+    curl: `curl -i ${PRODUCTION_BASE_URL}/api/auth/logout -H "Cookie: itams_session=<token>"`,
+    responses: ["307 redirect to / with cookies cleared"],
   },
   {
     id: "role-retired",
@@ -122,10 +123,10 @@ export const HTTP_ENDPOINTS: HttpEndpoint[] = [
     title: "Export a report as CSV",
     description:
       "Downloads the asset register, TCO summary, or depreciation schedule as CSV. Cost columns are included only for sessions with the finance:view permission.",
-    access: "IT Manager session + report:read",
+    access: "Session with report:read (finance:view for cost columns)",
     secured: true,
     curl: `curl -OJ "${PRODUCTION_BASE_URL}/api/reports/export?type=tco" \\
-  -H "Cookie: itams_uid=<id>; itams_role=manager"`,
+  -H "Cookie: itams_session=<token>"`,
     responses: [
       "200 text/csv attachment",
       "401 not authenticated",
@@ -140,10 +141,10 @@ export const HTTP_ENDPOINTS: HttpEndpoint[] = [
     title: "Backend asset checker (paginated)",
     description:
       "Paginated asset list for the backend Assets checker on /api-docs: database-side search/status filtering, optional needs-attention filtering, one page (max 100) per call — the full estate is never shipped to the browser.",
-    access: "Super Admin / Head of IT session (backend only)",
+    access: "Super Admin / Head of IT manage; Internal Control read-only; IT Manager blocked",
     secured: true,
     curl: `curl "${PRODUCTION_BASE_URL}/api/admin/assets?page=1&pageSize=40" \\
-  -H "Cookie: itams_uid=<id>; itams_role=super_admin"`,
+  -H "Cookie: itams_session=<token>"`,
     responses: [
       "200 { assets, total, attentionCount, page, totalPages, pageSize }",
       "401 not authenticated",
@@ -158,11 +159,11 @@ export const HTTP_ENDPOINTS: HttpEndpoint[] = [
     title: "Export filtered audit trail as CSV",
     description:
       "Downloads the audit events matching the same filters as the Audit Trail page (newest first, capped at 10,000 rows).",
-    access: "Session with auditlog:read",
+    access: "Session with auditlog:read (Internal Control accounts excluded)",
     secured: true,
     curl: `curl -OJ "${PRODUCTION_BASE_URL}/api/audit-log/export?action=CREATED" \\
-  -H "Cookie: itams_uid=<id>; itams_role=manager"`,
-    responses: ["200 text/csv attachment", "401 not authenticated", "403 missing auditlog:read"],
+  -H "Cookie: itams_session=<token>"`,
+    responses: ["200 text/csv attachment", "401 not authenticated", "403 missing auditlog:read or Internal Control account"],
   },
   {
     id: "track",
@@ -187,7 +188,7 @@ export const SERVER_ACTIONS: ServerActionEntry[] = [
   { group: "Assets", name: "importAssets", file: "app/actions/assets.ts", permission: "asset:write", description: "Bulk-create assets from parsed CSV rows; validates category, site and custodian per row and writes an IMPORTED audit entry per asset." },
   // Intake
   { group: "Procurement Intake", name: "createPurchaseOrder", file: "app/actions/intake.ts", permission: "intake:write", description: "Raise a purchase order against a vendor with invoice reference and expected delivery." },
-  { group: "Procurement Intake", name: "receiveStock", file: "app/actions/intake.ts", permission: "intake:write", description: "Receive PO quantities into stock, creating asset records in bulk." },
+  { group: "Procurement Intake", name: "receiveStock", file: "app/actions/intake.ts", permission: "intake:write", description: "Receive an ordered asset into stock once its purchase order, acquisition cost and warranty date are captured; returns a field-specific error when any are missing." },
   { group: "Procurement Intake", name: "createVendor", file: "app/actions/intake.ts", permission: "intake:write", description: "Create a vendor (name, contact, email, country) for use on purchase orders and repairs; duplicate names and emails are rejected." },
   { group: "Procurement Intake", name: "updateVendor", file: "app/actions/intake.ts", permission: "intake:write", description: "Edit a vendor's details from the Procurement Intake page; changes are audit-logged." },
   { group: "Procurement Intake", name: "deleteVendor", file: "app/actions/intake.ts", permission: "intake:write", description: "Delete a vendor only when it has no purchase orders or repair tickets linked." },
@@ -340,9 +341,9 @@ export function buildOpenApiSpec(baseUrl: string) {
         cookieAuth: {
           type: "apiKey",
           in: "cookie",
-          name: "itams_uid",
+          name: "itams_session",
           description:
-            "httpOnly session cookie set by POST /api/auth/login, together with itams_role. This deployment accepts IT Manager accounts only.",
+            "Signed httpOnly session token set by POST /api/auth/login (7-day lifetime). Accepts Super Admin, Head of IT, IT Manager and read-only Internal Control accounts.",
         },
       },
     },

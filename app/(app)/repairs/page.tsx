@@ -24,7 +24,7 @@ export default async function RepairsPage() {
     }),
     prisma.vendor.findMany({ orderBy: { name: "asc" } }),
     prisma.user.findMany({
-      where: { role: { in: ["staff", "custodian", "engineer", "site_lead", "manager"] } },
+      where: { role: { in: ["super_admin", "head_of_it", "manager"] } },
       include: { site: true },
       orderBy: { name: "asc" },
     }),

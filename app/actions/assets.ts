@@ -64,27 +64,39 @@ async function nextTag(): Promise<string> {
   return `${prefix}${String(n).padStart(4, "0")}`;
 }
 
-export async function createAsset(formData: FormData): Promise<void> {
+export type CreateAssetResult = { ok: true } | { ok: false; error: string };
+
+/**
+ * Registers an asset. Validation failures return `{ ok: false, error }` so
+ * the dialog can toast the exact field (thrown messages are redacted in
+ * production). Success still ends in redirect() to the new asset page —
+ * the NEXT_REDIRECT "error" the client treats as success.
+ */
+export async function createAsset(formData: FormData): Promise<CreateAssetResult> {
   const session = await requireCan("asset:write");
+  const fail = (error: string): CreateAssetResult => ({ ok: false, error });
+
   const name = str(formData, "name");
   const categoryId = str(formData, "categoryId");
   const siteId = str(formData, "siteId");
-  if (!name || !categoryId || !siteId) throw new Error("Name, category and site are required.");
+  if (!name || !categoryId || !siteId) {
+    return fail("Name, category and site are required — fill in every marked field before registering.");
+  }
 
   const site = await prisma.site.findUnique({ where: { id: siteId } });
-  if (!site) throw new Error("Unknown site.");
+  if (!site) return fail("Unknown site — choose a site from the list.");
 
   const category = await prisma.assetCategory.findUnique({ where: { id: categoryId } });
-  if (!category) throw new Error("Unknown category.");
+  if (!category) return fail("Unknown category — choose a category from the list.");
 
   const software = category.kind === "SOFTWARE";
   const holder = parseHolder(str(formData, "custodianId"));
   if (holder.externalCustodianId) {
     const ext = await prisma.externalUser.findUnique({ where: { id: holder.externalCustodianId } });
-    if (!ext?.active) throw new Error("Unknown or inactive external user.");
+    if (!ext?.active) return fail("Unknown or inactive external user — choose a custodian from the list.");
   } else if (holder.custodianId) {
     const holderUser = await prisma.user.findUnique({ where: { id: holder.custodianId } });
-    if (!holderUser) throw new Error("Unknown custodian.");
+    if (!holderUser) return fail("Unknown custodian — choose a custodian from the list.");
   }
   const canFinance = session.can("finance:view");
   const tag = await nextTag();
@@ -96,14 +108,14 @@ export async function createAsset(formData: FormData): Promise<void> {
   // other roles never see the field and cost stays null for them.
   const manufacturer = str(formData, "manufacturer");
   if (!manufacturer) {
-    throw new Error("Manufacturer is required — fill in the manufacturer before registering.");
+    return fail("Manufacturer is required — fill in the manufacturer before registering.");
   }
   if (canFinance && (cost === null || cost <= 0)) {
-    throw new Error("Acquisition cost is required — fill in the cost before registering.");
+    return fail("Acquisition cost is required — fill in the cost before registering.");
   }
   const purchaseDate = date(formData, "purchaseDate");
   if (!purchaseDate) {
-    throw new Error("Purchase date is required — fill in the date before registering.");
+    return fail("Purchase date is required — fill in the date before registering.");
   }
 
   const asset = await prisma.asset.create({
