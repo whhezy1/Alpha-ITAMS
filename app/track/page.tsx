@@ -61,7 +61,7 @@ export default async function TrackPage({
     : null;
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-background">
+    <div className="relative min-h-dvh overflow-hidden bg-background">
       <div className="pointer-events-none absolute inset-0 grid-fade" />
 
       <div className="relative mx-auto max-w-2xl px-5 py-8 sm:py-12">

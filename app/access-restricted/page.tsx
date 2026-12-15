@@ -27,9 +27,9 @@ export default async function AccessRestrictedPage() {
   }
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-background">
+    <div className="relative min-h-dvh overflow-hidden bg-background">
       <div className="pointer-events-none absolute inset-0 grid-fade" />
-      <div className="relative mx-auto flex min-h-screen max-w-md flex-col px-5 py-8">
+      <div className="relative mx-auto flex min-h-dvh max-w-md flex-col px-5 py-8">
         <Logo href="/" />
 
         <div className="my-auto w-full rounded-2xl border border-border bg-surface p-6 text-center shadow-sm sm:p-8">

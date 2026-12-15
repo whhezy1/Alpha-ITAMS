@@ -173,7 +173,7 @@ export default async function ApiDocsPage() {
   ];
 
   return (
-    <div className="relative min-h-screen bg-background">
+    <div className="relative min-h-dvh bg-background">
       <div className="pointer-events-none absolute inset-0 grid-fade" />
       <div className="relative mx-auto max-w-6xl px-5 py-8 lg:px-8 lg:py-10">
         {/* Header */}

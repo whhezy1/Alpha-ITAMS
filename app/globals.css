@@ -192,6 +192,33 @@ body {
   animation: tab-active 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/*
+ * Touch devices: form fields render at 16px so iOS Safari doesn't zoom on
+ * focus, and controls grow to comfortable tap targets. Desktop (fine
+ * pointer) keeps the dense 13px design untouched.
+ */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+    min-height: 40px;
+  }
+  button,
+  [role="button"] {
+    min-height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .pulse-dot,
+  .animate-tab-hover,
+  .animate-tab-active {
+    animation: none !important;
+  }
+}
+
 @media print {
   .no-print {
     display: none !important;

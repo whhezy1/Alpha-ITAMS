@@ -17,9 +17,9 @@ export default function ErrorPage({
   reset: () => void;
 }) {
   return (
-    <div className="relative min-h-screen bg-background">
+    <div className="relative min-h-dvh bg-background">
       <div className="pointer-events-none absolute inset-0 grid-fade" />
-      <div className="relative mx-auto flex min-h-screen max-w-md flex-col px-5 py-8">
+      <div className="relative mx-auto flex min-h-dvh max-w-md flex-col px-5 py-8">
         <Logo href="/" />
         <div className="my-auto w-full rounded-2xl border border-border bg-surface p-6 text-center shadow-sm sm:p-8">
           <span className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-full border border-danger/30 bg-danger/10 text-danger">
