@@ -113,6 +113,16 @@ export function CustodyClient({
   const signatureRef = useRef<HTMLInputElement>(null);
   const drawing = useRef(false);
 
+  // Handover picker order: highest asset number first in both groups.
+  const availableForSelect = useMemo(
+    () => [...available].sort((a, b) => b.tag.localeCompare(a.tag)),
+    [available],
+  );
+  const activeForSelect = useMemo(
+    () => [...active].sort((a, b) => b.tag.localeCompare(a.tag)),
+    [active],
+  );
+
   const filteredActive = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return active;
@@ -504,18 +514,18 @@ export function CustodyClient({
               <Field label="Asset" required>
                 <select name="assetId" required className={selectClass}>
                   <option value="">Select asset…</option>
-                  {available.length > 0 && (
+                  {availableForSelect.length > 0 && (
                     <optgroup label="Available (new handover)">
-                      {available.map((a) => (
+                      {availableForSelect.map((a) => (
                         <option key={a.id} value={a.id}>
                           {a.tag} — {a.name} (Available · {a.site})
                         </option>
                       ))}
                     </optgroup>
                   )}
-                  {active.length > 0 && (
+                  {activeForSelect.length > 0 && (
                     <optgroup label="Currently assigned (transfer)">
-                      {active.map((a) => (
+                      {activeForSelect.map((a) => (
                         <option key={a.id} value={a.id}>
                           {a.tag} — {a.name} ({a.custodian})
                         </option>
