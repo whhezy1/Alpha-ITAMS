@@ -91,7 +91,9 @@ export async function signHandover(formData: FormData): Promise<void> {
 
   const record = await prisma.custodyRecord.findUnique({ where: { id: custodyId } });
   if (!record) throw new Error("Handover not found.");
-  if (record.status === "SIGNED") return;
+  // Only a live pending handover can be signed — already-signed or cancelled
+  // (expired by a return to stock) records are inert.
+  if (record.status !== "PENDING") return;
 
   const canOverride =
     session.user.id === record.toUserId || session.role.permissions.includes("custody:write");
@@ -148,6 +150,13 @@ export async function returnAsset(formData: FormData): Promise<void> {
   const asset = await prisma.asset.findUnique({ where: { id: assetId } });
   if (!asset) throw new Error("Asset not found.");
 
+  // Returning to stock supersedes any handover still awaiting signature:
+  // expire it so it can't block (or later resurrect) assignment.
+  const cancelled = await prisma.custodyRecord.updateMany({
+    where: { assetId, status: "PENDING" },
+    data: { status: "CANCELLED" },
+  });
+
   await prisma.asset.update({
     where: { id: assetId },
     data: { status: "In Stock", custodianId: null, externalCustodianId: null, condition },
@@ -176,7 +185,7 @@ export async function returnAsset(formData: FormData): Promise<void> {
     actorName: session.user.name,
     ip: await clientIp(),
     before: { status: asset.status, custodianId: asset.custodianId, externalCustodianId: asset.externalCustodianId },
-    after: { status: "In Stock", condition },
+    after: { status: "In Stock", condition, ...(cancelled.count > 0 ? { cancelledPendingHandovers: cancelled.count } : {}) },
   });
 
   revalidatePath("/custody");

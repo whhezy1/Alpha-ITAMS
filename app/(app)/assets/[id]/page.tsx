@@ -395,7 +395,7 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
                       <span className="text-[12px] font-medium text-foreground">
                         {c.type === "HANDOVER" ? "Handover" : c.type === "TRANSFER" ? "Transfer" : "Return"}
                       </span>
-                      <Badge tone={c.status === "SIGNED" ? "brand" : "warning"}>{c.status}</Badge>
+                      <Badge tone={c.status === "SIGNED" ? "brand" : c.status === "PENDING" ? "warning" : "muted"}>{c.status}</Badge>
                       <span className="text-[10px] text-muted-2">{dateTime(c.createdAt)}</span>
                     </div>
                     <p className="mt-0.5 text-[11px] text-muted">

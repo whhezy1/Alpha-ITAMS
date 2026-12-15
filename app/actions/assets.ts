@@ -243,15 +243,45 @@ export async function transitionAsset(formData: FormData): Promise<TransitionRes
     }
   }
 
+  const condition = str(formData, "condition") ?? asset.condition;
+
+  // Returning to stock supersedes any handover still awaiting signature:
+  // expire it so it can't block (or later resurrect) assignment.
+  const cancelled =
+    toStatus === "In Stock"
+      ? await prisma.custodyRecord.updateMany({
+          where: { assetId, status: "PENDING" },
+          data: { status: "CANCELLED" },
+        })
+      : { count: 0 };
+
   const updated = await prisma.asset.update({
     where: { id: assetId },
     data: {
       status: toStatus,
       custodianId: toStatus === "In Stock" ? null : custodianId,
       externalCustodianId: toStatus === "In Stock" ? null : externalCustodianId,
-      condition: str(formData, "condition") ?? asset.condition,
+      condition,
     },
   });
+
+  if (toStatus === "In Stock" && asset.status === "Assigned") {
+    // Mirror the custody-page return so lifecycle returns leave the same
+    // signed RETURN record in the chain of custody.
+    await prisma.custodyRecord.create({
+      data: {
+        assetId,
+        fromUserId: asset.custodianId,
+        toUserId: session.user.id,
+        holderName: session.user.name,
+        type: "RETURN",
+        status: "SIGNED",
+        signedById: session.user.id,
+        notes: `Returned to IT stock via lifecycle move. Condition graded: ${condition}.`,
+        signedAt: new Date(),
+      },
+    });
+  }
 
   if (toStatus === "Assigned" && (custodianId || externalCustodianId)) {
     await prisma.custodyRecord.create({
@@ -277,7 +307,12 @@ export async function transitionAsset(formData: FormData): Promise<TransitionRes
     actorName: session.user.name,
     ip: await clientIp(),
     before,
-    after: { status: updated.status, custodianId: updated.custodianId, externalCustodianId: updated.externalCustodianId },
+    after: {
+      status: updated.status,
+      custodianId: updated.custodianId,
+      externalCustodianId: updated.externalCustodianId,
+      ...(cancelled.count > 0 ? { cancelledPendingHandovers: cancelled.count } : {}),
+    },
   });
 
   revalidatePath("/assets");
