@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { clientIp, requireCan } from "@/lib/guard";
 import { writeAudit } from "@/lib/audit";
+import { hasInkInPngDataUrl } from "@/lib/signature";
 
 function str(fd: FormData, key: string): string | null {
   const v = fd.get(key);
@@ -82,29 +83,40 @@ export async function createHandover(formData: FormData): Promise<HandoverResult
   return { ok: true };
 }
 
-export async function signHandover(formData: FormData): Promise<void> {
+export type SignHandoverResult = { ok: true } | { ok: false; error: string };
+
+export async function signHandover(formData: FormData): Promise<SignHandoverResult> {
   const session = await requireCan("custody:sign");
+  const fail = (error: string): SignHandoverResult => ({ ok: false, error });
+
   const custodyId = str(formData, "custodyId");
   const signatureData = str(formData, "signatureData");
   const signedName = str(formData, "signedName");
-  if (!custodyId) throw new Error("Missing handover record.");
+  if (!custodyId) return fail("Missing handover record.");
 
   const record = await prisma.custodyRecord.findUnique({ where: { id: custodyId } });
-  if (!record) throw new Error("Handover not found.");
+  if (!record) return fail("Handover not found.");
   // Only a live pending handover can be signed — already-signed or cancelled
   // (expired by a return to stock) records are inert.
-  if (record.status !== "PENDING") return;
+  if (record.status !== "PENDING") return { ok: true };
 
   const canOverride =
     session.user.id === record.toUserId || session.role.permissions.includes("custody:write");
-  if (!canOverride) throw new Error("Only the receiving custodian can sign this handover.");
+  if (!canOverride) return fail("Only the receiving custodian can sign this handover.");
+
+  if (!signedName) {
+    return fail("Full name is required — type your full name before signing.");
+  }
+  if (!hasInkInPngDataUrl(signatureData)) {
+    return fail("Signature is required — draw your signature in the box first.");
+  }
 
   await prisma.custodyRecord.update({
     where: { id: custodyId },
     data: {
       status: "SIGNED",
       signedById: session.user.id,
-      signatureData: signatureData ?? "data:image/svg+xml;base64,c2lnbmVk",
+      signatureData,
       signedAt: new Date(),
       notes: signedName ? `${record.notes ?? ""} — signed by ${signedName}`.trim() : record.notes,
     },
@@ -139,6 +151,7 @@ export async function signHandover(formData: FormData): Promise<void> {
   revalidatePath("/assets");
   revalidatePath("/dashboard");
   revalidatePath(`/assets/${record.assetId}`);
+  return { ok: true };
 }
 
 export async function returnAsset(formData: FormData): Promise<void> {

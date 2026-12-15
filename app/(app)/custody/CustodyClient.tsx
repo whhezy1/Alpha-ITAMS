@@ -123,6 +123,7 @@ export function CustodyClient({
   }, [initialHandoverAssetId, router]);
   const [signing, setSigning] = useState<PendingRow | null>(null);
   const [signedName, setSignedName] = useState("");
+  const [hasInk, setHasInk] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const signatureRef = useRef<HTMLInputElement>(null);
   const drawing = useRef(false);
@@ -173,6 +174,7 @@ export function CustodyClient({
     if (!ctx) return;
     ctx.lineTo(((e.clientX - rect.left) / rect.width) * canvas.width, ((e.clientY - rect.top) / rect.height) * canvas.height);
     ctx.stroke();
+    if (!hasInk) setHasInk(true);
   }
 
   function endDraw() {
@@ -184,6 +186,7 @@ export function CustodyClient({
     if (!canvas) return;
     canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
     if (signatureRef.current) signatureRef.current.value = "";
+    setHasInk(false);
   }
 
   function captureSignature(): string {
@@ -614,7 +617,15 @@ export function CustodyClient({
             <form
               action={async (fd) => {
                 try {
-                  await signHandover(fd);
+                  const result = await signHandover(fd);
+                  if (!result.ok) {
+                    toast?.toast({
+                      title: "Could not sign custody",
+                      detail: result.error,
+                      tone: "error",
+                    });
+                    return;
+                  }
                   toast?.toast({
                     title: "Custody signed successfully",
                     detail: signing.tag,
@@ -668,7 +679,11 @@ export function CustodyClient({
                     onPointerLeave={endDraw}
                   />
                 </div>
-                <p className="mt-1 text-[10px] text-muted-2">Draw your signature above. On mobile, use your finger.</p>
+                <p className="mt-1 text-[10px] text-muted-2">
+                  {hasInk
+                    ? "Signature captured — you can sign now."
+                    : "Draw your signature above to enable signing. On mobile, use your finger."}
+                </p>
               </div>
               <div className="flex justify-end gap-2 border-t border-line pt-3">
                 <button type="button" onClick={() => setSigning(null)} className={btn.secondary}>
@@ -676,6 +691,7 @@ export function CustodyClient({
                 </button>
                 <button
                   type="submit"
+                  disabled={!hasInk}
                   onClick={() => {
                     if (signatureRef.current) signatureRef.current.value = captureSignature();
                   }}

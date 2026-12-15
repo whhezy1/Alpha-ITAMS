@@ -455,7 +455,15 @@ export function DisposalClient({
             <form
               action={async (fd) => {
                 try {
-                  await completeDisposal(fd);
+                  const result = await completeDisposal(fd);
+                  if (!result.ok) {
+                    toast?.toast({
+                      title: "Could not complete disposal",
+                      detail: result.error,
+                      tone: "error",
+                    });
+                    return;
+                  }
                   toast?.toast({
                     title: "Disposal completed successfully",
                     detail: signFor.tag,

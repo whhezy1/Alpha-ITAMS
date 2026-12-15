@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { clientIp, requireCan } from "@/lib/guard";
 import { writeAudit } from "@/lib/audit";
+import { hasInkInPngDataUrl } from "@/lib/signature";
 
 /**
  * Disposal workflow (Finance-free by design):
@@ -97,22 +98,26 @@ export async function approveDisposal(formData: FormData): Promise<void> {
  * Head of IT signs the disposal complete (digital signature replaces the
  * old certificate upload). The asset moves to Retired/Disposed.
  */
-export async function completeDisposal(formData: FormData): Promise<void> {
+export type CompleteDisposalResult = { ok: true } | { ok: false; error: string };
+
+export async function completeDisposal(formData: FormData): Promise<CompleteDisposalResult> {
   const session = await requireCan("disposal:approve:it");
+  const fail = (error: string): CompleteDisposalResult => ({ ok: false, error });
+
   if (session.user.role !== "head_of_it") {
-    throw new Error("Only the Head of IT can sign and complete disposals.");
+    return fail("Only the Head of IT can sign and complete disposals.");
   }
   const requestId = str(formData, "requestId");
   const signatureData = str(formData, "signatureData");
-  if (!requestId) throw new Error("Missing disposal request.");
-  if (!signatureData || !signatureData.startsWith("data:image/")) {
-    throw new Error("A signature is required to complete this disposal.");
+  if (!requestId) return fail("Missing disposal request.");
+  if (!hasInkInPngDataUrl(signatureData)) {
+    return fail("A signature is required to complete this disposal — draw your signature in the box first.");
   }
 
   const request = await prisma.disposalRequest.findUnique({ where: { id: requestId } });
-  if (!request) throw new Error("Disposal request not found.");
+  if (!request) return fail("Disposal request not found.");
   if (!["APPROVED", "IT_APPROVED", "FINANCE_APPROVED"].includes(request.status)) {
-    throw new Error("This disposal request has not been approved yet.");
+    return fail("This disposal request has not been approved yet.");
   }
 
   const signedAt = new Date();
@@ -153,4 +158,5 @@ export async function completeDisposal(formData: FormData): Promise<void> {
   revalidatePath("/assets");
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/alerts");
+  return { ok: true };
 }
