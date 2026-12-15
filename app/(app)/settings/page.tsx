@@ -43,6 +43,9 @@ export const dynamic = "force-dynamic";
 export default async function SettingsPage() {
   const session = await requireSession();
   const canWrite = session.can("settings:write");
+  // Internal Control is read-only oversight (backend pattern): Configuration
+  // stays hidden in nav and now also unreachable by direct URL for this role.
+  if (session.role.key === "internal_control") redirect("/dashboard");
   if (!canWrite && !session.can("auditlog:read")) redirect("/dashboard");
 
   const [categories, connectors, countries, businessUnits, sites, userCount, assetCount] =

@@ -21,6 +21,11 @@ export async function GET(req: Request) {
   if (!session.can("auditlog:read")) {
     return NextResponse.json({ error: "Not authorized" }, { status: 403 });
   }
+  // Read-only Internal Control accounts view the trail on screen but do not
+  // export it — mirrors the backend's no-action pattern for this role.
+  if (session.role.key === "internal_control") {
+    return NextResponse.json({ error: "Audit export is not available for Internal Control accounts" }, { status: 403 });
+  }
 
   const url = new URL(req.url);
   const where = auditWhere({

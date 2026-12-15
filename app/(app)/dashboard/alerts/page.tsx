@@ -276,15 +276,21 @@ export default async function DashboardPage() {
         description="Warranty and renewal horizons, approvals queue, live web activity, and security events — tailored to your role."
         actions={
           <>
-            <Link href="/assets?new=1" className={btn.primary}>
-              <Plus /> Register asset
-            </Link>
-            <Link href="/audits" className={btn.secondary}>
-              <ScanLine /> Scan
-            </Link>
-            <Link href="/reports" className={btn.secondary}>
-              <Download /> Export
-            </Link>
+            {session.can("asset:write") && (
+              <Link href="/assets?new=1" className={btn.primary}>
+                <Plus /> Register asset
+              </Link>
+            )}
+            {session.can("audit:write") && (
+              <Link href="/audits" className={btn.secondary}>
+                <ScanLine /> Scan
+              </Link>
+            )}
+            {session.role.key !== "internal_control" && (
+              <Link href="/reports" className={btn.secondary}>
+                <Download /> Export
+              </Link>
+            )}
           </>
         }
       />

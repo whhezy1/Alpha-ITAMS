@@ -89,7 +89,7 @@ export default async function AuditLogPage({
       actors={actorGroups.map((g) => g.actorName)}
       entities={entityGroups.map((g) => g.entityType)}
       actions={actionGroups.map((g) => g.action)}
-      canExport={session.can("auditlog:read")}
+      canExport={session.can("auditlog:read") && session.role.key !== "internal_control"}
     />
   );
 }

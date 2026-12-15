@@ -60,6 +60,7 @@ const pct = (part: number, whole: number) => (whole ? Math.round((part / whole) 
 
 export function ReportsClient({
   canFinance,
+  canExport = true,
   totals,
   byCategory,
   bySite,
@@ -70,6 +71,8 @@ export function ReportsClient({
   connectors,
 }: {
   canFinance: boolean;
+  /** False for read-only Internal Control accounts: no export/print actions. */
+  canExport?: boolean;
   totals: {
     assets: number;
     hardware: number;
@@ -180,14 +183,16 @@ export function ReportsClient({
         description="Board-ready cost of ownership, straight-line book value by asset class, and ISO evidence packs in one export.
         Financial figures are restricted to IT leadership and Finance."
         actions={
-          <div className="no-print flex items-center gap-2">
-            <button type="button" onClick={exportCurrent} className={btn.secondary}>
-              <Download /> Export CSV
-            </button>
-            <button type="button" onClick={() => window.print()} className={btn.primary}>
-              <Printer /> Print report
-            </button>
-          </div>
+          canExport ? (
+            <div className="no-print flex items-center gap-2">
+              <button type="button" onClick={exportCurrent} className={btn.secondary}>
+                <Download /> Export CSV
+              </button>
+              <button type="button" onClick={() => window.print()} className={btn.primary}>
+                <Printer /> Print report
+              </button>
+            </div>
+          ) : undefined
         }
       />
 

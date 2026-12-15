@@ -23,6 +23,7 @@ import {
   ChevronsUpDown,
   LogOut,
   Command,
+  Lock,
   ShieldCheck,
   Building2,
   BookOpen,
@@ -272,6 +273,13 @@ export function AppShell({
                 <p className="truncate text-[10px] text-muted-2">{roleShort}</p>
               </div>
             </div>
+            {roleKey === "internal_control" && (
+              <p className="mt-2 flex items-start gap-1.5 text-[10px] leading-snug text-muted-2">
+                <Lock className="mt-px h-3 w-3 shrink-0 text-brand" />
+                Read-only access — Internal Control accounts can view records but cannot make
+                changes.
+              </p>
+            )}
             <a
               href="/api/auth/logout"
               className="mt-2 flex items-center justify-center gap-2 rounded-lg border border-border px-2 py-1.5 text-[11px] font-medium text-muted transition hover:bg-surface-raised hover:text-foreground"
@@ -312,6 +320,13 @@ export function AppShell({
                   <p className="truncate text-[10px] text-muted-2">{roleShort}</p>
                 </div>
               </div>
+              {roleKey === "internal_control" && (
+                <p className="mb-2 flex items-start gap-1.5 text-[10px] leading-snug text-muted-2">
+                  <Lock className="mt-px h-3 w-3 shrink-0 text-brand" />
+                  Read-only access — Internal Control accounts can view records but cannot make
+                  changes.
+                </p>
+              )}
               <div className="grid grid-cols-2 gap-1">
                 <a
                   href="/api/auth/logout"

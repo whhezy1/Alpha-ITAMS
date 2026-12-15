@@ -259,6 +259,7 @@ export default async function ReportsPage() {
   return (
     <ReportsClient
       canFinance={canFinance}
+      canExport={session.role.key !== "internal_control"}
       totals={{
         assets: assets.length,
         hardware: hardware.length,

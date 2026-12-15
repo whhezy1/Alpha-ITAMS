@@ -542,9 +542,11 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
               </div>
               <p className="mt-3 font-[family-name:var(--font-mono)] text-[13px] font-semibold text-foreground">{asset.tag}</p>
               <p className="text-[11px] text-muted">{asset.name}</p>
-              <PrintButton className={cn(btn.secondary, "no-print mt-3 w-full")}>
-                <Printer /> Print label
-              </PrintButton>
+              {session.role.key !== "internal_control" && (
+                <PrintButton className={cn(btn.secondary, "no-print mt-3 w-full")}>
+                  <Printer /> Print label
+                </PrintButton>
+              )}
             </div>
           </Panel>
 
