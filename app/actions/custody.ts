@@ -11,16 +11,20 @@ function str(fd: FormData, key: string): string | null {
   return v.trim();
 }
 
-export async function createHandover(formData: FormData): Promise<void> {
+export type HandoverResult = { ok: true } | { ok: false; error: string };
+
+export async function createHandover(formData: FormData): Promise<HandoverResult> {
   const session = await requireCan("custody:write");
+  const fail = (error: string): HandoverResult => ({ ok: false, error });
+
   const assetId = str(formData, "assetId");
   const rawTo = str(formData, "toUserId");
-  if (!assetId || !rawTo) throw new Error("Asset and custodian are required.");
+  if (!assetId || !rawTo) return fail("Asset and custodian are required — fill in every marked field.");
 
   const asset = await prisma.asset.findUnique({ where: { id: assetId } });
-  if (!asset) throw new Error("Asset not found.");
+  if (!asset) return fail("Asset not found.");
   if (asset.status !== "In Stock" && asset.status !== "Assigned") {
-    throw new Error("Only available or assigned assets can start a handover.");
+    return fail("Only available or assigned assets can start a handover.");
   }
 
   const pendingHandover = await prisma.custodyRecord.findFirst({
@@ -28,7 +32,7 @@ export async function createHandover(formData: FormData): Promise<void> {
     select: { id: true },
   });
   if (pendingHandover) {
-    throw new Error("This asset already has a handover awaiting signature.");
+    return fail("This asset already has a handover awaiting signature.");
   }
 
   // Recipient may be a sign-in account (plain id) or a backend-created
@@ -39,12 +43,12 @@ export async function createHandover(formData: FormData): Promise<void> {
   if (rawTo.startsWith("ext:")) {
     externalUserId = rawTo.slice(4);
     const ext = await prisma.externalUser.findUnique({ where: { id: externalUserId } });
-    if (!ext?.active) throw new Error("Unknown or inactive external user.");
+    if (!ext?.active) return fail("Unknown or inactive external user — choose a custodian from the list.");
     holderName = `${ext.firstName} ${ext.lastName}`.trim();
   } else {
     toUserId = rawTo;
     const recipient = await prisma.user.findUnique({ where: { id: rawTo } });
-    if (!recipient) throw new Error("Unknown custodian.");
+    if (!recipient) return fail("Unknown custodian — choose a custodian from the list.");
     holderName = recipient.name;
   }
 
@@ -75,6 +79,7 @@ export async function createHandover(formData: FormData): Promise<void> {
   revalidatePath("/custody");
   revalidatePath("/assets");
   revalidatePath(`/assets/${assetId}`);
+  return { ok: true };
 }
 
 export async function signHandover(formData: FormData): Promise<void> {

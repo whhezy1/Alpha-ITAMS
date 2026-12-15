@@ -11,24 +11,28 @@ function str(fd: FormData, key: string): string | null {
   return v.trim();
 }
 
-export async function assignSeat(formData: FormData): Promise<void> {
+export type SeatResult = { ok: true } | { ok: false; error: string };
+
+export async function assignSeat(formData: FormData): Promise<SeatResult> {
   const session = await requireCan("license:write");
+  const fail = (error: string): SeatResult => ({ ok: false, error });
+
   const assetId = str(formData, "assetId");
   const userId = str(formData, "userId");
-  if (!assetId || !userId) throw new Error("License and user are required.");
+  if (!assetId || !userId) return fail("License and user are required — fill in every marked field.");
 
   const license = await prisma.asset.findUnique({ where: { id: assetId } });
-  if (!license || license.assetType !== "SOFTWARE") throw new Error("Unknown software licence.");
+  if (!license || license.assetType !== "SOFTWARE") return fail("Unknown software licence.");
 
   const active = await prisma.licenseAssignment.count({ where: { assetId, status: "ACTIVE" } });
   if (license.seats && active >= license.seats) {
-    throw new Error("No seats available on this licence pool.");
+    return fail("No seats available on this licence pool — all seats are in use.");
   }
 
   const existing = await prisma.licenseAssignment.findFirst({
     where: { assetId, userId, status: "ACTIVE" },
   });
-  if (existing) throw new Error("This user already holds a seat on this licence.");
+  if (existing) return fail("This user already holds a seat on this licence.");
 
   const seat = await prisma.licenseAssignment.create({
     data: { assetId, userId, status: "ACTIVE", lastActiveAt: new Date() },
@@ -51,16 +55,20 @@ export async function assignSeat(formData: FormData): Promise<void> {
 
   revalidatePath("/licenses");
   revalidatePath("/dashboard");
+  revalidatePath(`/assets/${assetId}`);
+  return { ok: true };
 }
 
-export async function reclaimSeat(formData: FormData): Promise<void> {
+export async function reclaimSeat(formData: FormData): Promise<SeatResult> {
   const session = await requireCan("license:write");
+  const fail = (error: string): SeatResult => ({ ok: false, error });
+
   const assignmentId = str(formData, "assignmentId");
-  if (!assignmentId) throw new Error("Missing seat assignment.");
+  if (!assignmentId) return fail("Missing seat assignment.");
 
   const seat = await prisma.licenseAssignment.findUnique({ where: { id: assignmentId } });
-  if (!seat) throw new Error("Seat not found.");
-  if (seat.status === "RECLAIMED") return;
+  if (!seat) return fail("Seat not found.");
+  if (seat.status === "RECLAIMED") return { ok: true };
 
   await prisma.licenseAssignment.update({
     where: { id: assignmentId },
@@ -85,4 +93,6 @@ export async function reclaimSeat(formData: FormData): Promise<void> {
 
   revalidatePath("/licenses");
   revalidatePath("/dashboard");
+  revalidatePath(`/assets/${seat.assetId}`);
+  return { ok: true };
 }

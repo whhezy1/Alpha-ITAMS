@@ -18,14 +18,28 @@ function date(fd: FormData, key: string): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-export async function openRepair(formData: FormData): Promise<void> {
+export type OpenRepairResult = { ok: true } | { ok: false; error: string };
+
+export async function openRepair(formData: FormData): Promise<OpenRepairResult> {
   const session = await requireCan("repair:write");
+  const fail = (error: string): OpenRepairResult => ({ ok: false, error });
+
   const assetId = str(formData, "assetId");
   const issue = str(formData, "issue");
-  if (!assetId || !issue) throw new Error("Asset and issue description are required.");
+  if (!assetId || !issue) {
+    return fail("Asset and issue description are required — fill in every marked field.");
+  }
 
   const asset = await prisma.asset.findUnique({ where: { id: assetId } });
-  if (!asset) throw new Error("Asset not found.");
+  if (!asset) return fail("Asset not found.");
+
+  const openTicket = await prisma.repairTicket.findFirst({
+    where: { assetId, status: { not: "RESOLVED" } },
+    select: { ticketNo: true },
+  });
+  if (openTicket) {
+    return fail(`This asset already has an open repair ticket (${openTicket.ticketNo}).`);
+  }
 
   const count = await prisma.repairTicket.count();
   const ticketNo = `RMA-${new Date().getFullYear()}-${String(201 + count)}`;
@@ -62,6 +76,7 @@ export async function openRepair(formData: FormData): Promise<void> {
   revalidatePath("/assets");
   revalidatePath(`/assets/${assetId}`);
   revalidatePath("/dashboard");
+  return { ok: true };
 }
 
 export async function resolveRepair(formData: FormData): Promise<void> {

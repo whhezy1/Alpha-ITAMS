@@ -19,6 +19,7 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import { assignSeat, reclaimSeat } from "@/app/actions/licenses";
+import { useToast } from "@/components/Toast";
 import { dateShort, daysUntil, money, relative } from "@/lib/format";
 import {
   Badge,
@@ -86,6 +87,7 @@ export function LicensesClient({
   canWrite: boolean;
   canFinance: boolean;
 }) {
+  const toast = useToast();
   const [tab, setTab] = useState<"pools" | "seats" | "renewals">("pools");
   const [query, setQuery] = useState("");
   const [assignOpen, setAssignOpen] = useState(false);
@@ -358,7 +360,17 @@ export function LicensesClient({
                         {canWrite && (
                           <td className="px-4 py-2.5 text-right">
                             {a.status === "ACTIVE" && (
-                              <form action={reclaimSeat}>
+                              <form
+                                onSubmit={async (e) => {
+                                  e.preventDefault();
+                                  const r = await reclaimSeat(new FormData(e.currentTarget));
+                                  if (!r.ok) {
+                                    toast?.toast({ title: "Could not reclaim seat", detail: r.error, tone: "error" });
+                                  } else {
+                                    toast?.toast({ title: "Seat reclaimed successfully" });
+                                  }
+                                }}
+                              >
                                 <input type="hidden" name="assignmentId" value={a.id} />
                                 <button type="submit" className={btn.small}>
                                   <RotateCcw /> Reclaim
@@ -393,7 +405,17 @@ export function LicensesClient({
                     </p>
                   </div>
                   {canWrite && a.status === "ACTIVE" && (
-                    <form action={reclaimSeat}>
+                    <form
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        const r = await reclaimSeat(new FormData(e.currentTarget));
+                        if (!r.ok) {
+                          toast?.toast({ title: "Could not reclaim seat", detail: r.error, tone: "error" });
+                        } else {
+                          toast?.toast({ title: "Seat reclaimed successfully" });
+                        }
+                      }}
+                    >
                       <input type="hidden" name="assignmentId" value={a.id} />
                       <button type="submit" className={btn.small}>
                         Reclaim
@@ -467,7 +489,19 @@ export function LicensesClient({
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <form action={assignSeat} onSubmit={() => setAssignOpen(false)} className="space-y-3 p-5">
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const r = await assignSeat(new FormData(e.currentTarget));
+                if (!r.ok) {
+                  toast?.toast({ title: "Could not assign seat", detail: r.error, tone: "error" });
+                  return;
+                }
+                toast?.toast({ title: "Seat assigned successfully" });
+                setAssignOpen(false);
+              }}
+              className="space-y-3 p-5"
+            >
               <Field label="Licence pool" required>
                 <select name="assetId" required className={selectClass}>
                   <option value="">Select licence…</option>

@@ -498,7 +498,15 @@ export function CustodyClient({
             <form
               action={async (fd) => {
                 try {
-                  await createHandover(fd);
+                  const result = await createHandover(fd);
+                  if (!result.ok) {
+                    toast?.toast({
+                      title: "Could not start handover",
+                      detail: result.error,
+                      tone: "error",
+                    });
+                    return;
+                  }
                   toast?.toast({ title: "Handover started successfully" });
                   setNewOpen(false);
                 } catch (e) {

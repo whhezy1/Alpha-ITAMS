@@ -370,7 +370,15 @@ export function RepairsClient({
             <form
               action={async (fd) => {
                 try {
-                  await openRepair(fd);
+                  const result = await openRepair(fd);
+                  if (!result.ok) {
+                    toast?.toast({
+                      title: "Could not open repair ticket",
+                      detail: result.error,
+                      tone: "error",
+                    });
+                    return;
+                  }
                   toast?.toast({ title: "Repair ticket opened successfully" });
                   setTicketAssetId("");
                   setNewTicket(false);

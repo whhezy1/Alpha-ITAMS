@@ -164,27 +164,31 @@ export async function createAsset(formData: FormData): Promise<CreateAssetResult
   redirect(`/assets/${asset.id}`);
 }
 
-export async function transitionAsset(formData: FormData): Promise<void> {
+export type TransitionResult = { ok: true } | { ok: false; error: string };
+
+export async function transitionAsset(formData: FormData): Promise<TransitionResult> {
   const session = await requireCan("asset:write");
+  const fail = (error: string): TransitionResult => ({ ok: false, error });
+
   const assetId = str(formData, "assetId");
   const toStatus = str(formData, "toStatus");
-  if (!assetId || !toStatus) throw new Error("Missing asset or target state.");
+  if (!assetId || !toStatus) return fail("Missing asset or target state.");
 
   const asset = await prisma.asset.findUnique({ where: { id: assetId } });
-  if (!asset) throw new Error("Asset not found.");
+  if (!asset) return fail("Asset not found.");
 
   const allowed = ALLOWED[asset.status] ?? [];
   if (!allowed.includes(toStatus)) {
-    throw new Error(`Illegal transition ${asset.status} → ${toStatus}.`);
+    return fail(`Illegal transition ${asset.status} → ${toStatus}.`);
   }
 
-  if (toStatus === "Assigned" && !str(formData, "custodianId") && !asset.custodianId) {
-    throw new Error("A named custodian is required before assignment.");
+  if (toStatus === "Assigned" && !str(formData, "custodianId") && !asset.custodianId && !asset.externalCustodianId) {
+    return fail("A named custodian is required before assignment — choose a custodian first.");
   }
 
   if (toStatus === "In Stock" && asset.status === "Ordered") {
     if (!asset.acquisitionCost || !asset.purchaseOrderId) {
-      throw new Error("Ordered assets need a purchase order and acquisition cost before stock intake.");
+      return fail("Ordered assets need a purchase order and acquisition cost before stock intake — complete it in Procurement Intake.");
     }
   }
 
@@ -197,7 +201,7 @@ export async function transitionAsset(formData: FormData): Promise<void> {
       },
     });
     if (!disposal) {
-      throw new Error("Head of IT approval and a signed disposal completion are required before retirement.");
+      return fail("Head of IT approval and a signed disposal completion are required before retirement.");
     }
   }
 
@@ -218,11 +222,11 @@ export async function transitionAsset(formData: FormData): Promise<void> {
       const ext = await prisma.externalUser.findUnique({
         where: { id: parsedHolder.externalCustodianId },
       });
-      if (!ext?.active) throw new Error("Unknown or inactive external user.");
+      if (!ext?.active) return fail("Unknown or inactive external user — choose a custodian from the list.");
       holderName = `${ext.firstName} ${ext.lastName}`.trim();
     } else if (parsedHolder.custodianId) {
       const holderUser = await prisma.user.findUnique({ where: { id: parsedHolder.custodianId } });
-      if (!holderUser) throw new Error("Unknown custodian.");
+      if (!holderUser) return fail("Unknown custodian — choose a custodian from the list.");
       holderName = holderUser.name;
     }
   }
@@ -268,6 +272,7 @@ export async function transitionAsset(formData: FormData): Promise<void> {
   revalidatePath(`/assets/${assetId}`);
   revalidatePath("/dashboard");
   revalidatePath("/custody");
+  return { ok: true };
 }
 
 export type AssetUpdateResult = { ok: true } | { ok: false; error: string };

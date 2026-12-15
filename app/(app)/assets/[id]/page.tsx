@@ -20,23 +20,25 @@ import {
 } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/guard";
-import { transitionAsset, updateAsset } from "@/app/actions/assets";
-import { createHandover } from "@/app/actions/custody";
+import {
+  CustodyAssignForm,
+  EditAssetForm,
+  LifecycleActions,
+  OpenRepairInlineForm,
+  SeatAssignForm,
+  SeatReclaimButton,
+} from "./AssetActionForms";
 import { LIFECYCLE_STATES, STATUS_META } from "@/lib/constants";
 import { dateShort, dateTime, daysUntil, money, relative } from "@/lib/format";
 import { describeAudit } from "@/lib/audit-present";
 import { PrintButton } from "@/components/PrintButton";
 import {
   Badge,
-  ConditionBadge,
-  Field,
   Panel,
   SectionTitle,
   StatusBadge,
   btn,
   cn,
-  inputClass,
-  selectClass,
 } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -54,7 +56,7 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
   const session = await requireSession();
   const { id } = await params;
 
-  const [asset, custodians, sitesForEdit, externalCustodians] = await Promise.all([
+  const [asset, custodians, sitesForEdit, externalCustodians, vendors] = await Promise.all([
     prisma.asset.findUnique({
       where: { id },
       include: {
@@ -83,6 +85,7 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
       select: { id: true, firstName: true, lastName: true, department: true },
       orderBy: { lastName: "asc" },
     }),
+    prisma.vendor.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
   ]);
 
   if (!asset) notFound();
@@ -155,6 +158,11 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
   const allowed = (ALLOWED[asset.status] ?? []).filter(
     (s) => s !== "Retired/Disposed" || Boolean(appliedDisposal),
   );
+  const pendingHandoverExists = asset.custody.some((c) => c.status === "PENDING");
+  const openTicketExists = asset.repairs.some((r) => r.status !== "RESOLVED");
+  const activeSeatCount = asset.licenseSeats.filter((s) => s.status === "ACTIVE").length;
+  const seatsFull = asset.seats !== null && activeSeatCount >= asset.seats;
+  const canLicense = session.can("license:write");
 
   const Icon =
     asset.assetType === "SOFTWARE"
@@ -305,57 +313,23 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
 
               {canWrite && allowed.length > 0 ? (
                 <div className="mt-4 flex flex-wrap items-end gap-2 rounded-xl border border-line bg-surface-raised/50 p-3">
-                  {allowed
-                    .filter((target) => !(asset.status === "Ordered" && target === "In Stock"))
-                    .map((target) =>
-                      target === "Under Repair" && canRepair ? (
-                        // Moving to Under Repair goes straight to the ticket
-                        // form (asset pre-selected); submitting the ticket is
-                        // what flips the status, so cancelling changes nothing.
-                        <Link
-                          key={target}
-                          href={`/repairs?assetId=${asset.id}&new=1`}
-                          className={btn.secondary}
-                        >
-                          Move to {STATUS_META[target]?.label ?? target}
-                        </Link>
-                      ) : (
-                        <form key={target} action={transitionAsset} className="flex items-end gap-2">
-                      <input type="hidden" name="assetId" value={asset.id} />
-                      <input type="hidden" name="toStatus" value={target} />
-                      {target === "Assigned" && !asset.custodianId && (
-                        <Field label="Custodian" className="w-[220px]">
-                          <select name="custodianId" required className={selectClass}>
-                            <option value="">Select custodian…</option>
-                            <optgroup label="Account users">
-                              {custodians.map((u) => (
-                                <option key={u.id} value={u.id}>
-                                  {u.name}
-                                </option>
-                              ))}
-                            </optgroup>
-                            {externalCustodians.length > 0 && (
-                              <optgroup label="External users (no account)">
-                                {externalCustodians.map((u) => (
-                                  <option key={u.id} value={`ext:${u.id}`}>
-                                    {u.firstName} {u.lastName} · {u.department}
-                                  </option>
-                                ))}
-                              </optgroup>
-                            )}
-                          </select>
-                        </Field>
-                      )}
-                      <button
-                        type="submit"
-                        className={
-                          target === "Retired/Disposed" || target === "Missing/Lost" ? btn.danger : btn.secondary
-                        }
-                      >
-                        Move to {STATUS_META[target]?.label ?? target}
-                      </button>
-                    </form>
-                  ))}
+                  <LifecycleActions
+                    assetId={asset.id}
+                    targets={allowed
+                      .filter((target) => !(asset.status === "Ordered" && target === "In Stock"))
+                      .map((target) => ({
+                        target,
+                        label: STATUS_META[target]?.label ?? target,
+                        needsCustodian: target === "Assigned" && !asset.custodianId,
+                      }))}
+                    custodians={custodians.map((u) => ({ id: u.id, name: u.name }))}
+                    externalCustodians={externalCustodians.map((u) => ({
+                      id: u.id,
+                      name: `${u.firstName} ${u.lastName}`.trim(),
+                      department: u.department,
+                    }))}
+                    canRepair={canRepair}
+                  />
                   {asset.status === "Ordered" && (
                     <p className="w-full text-[10px] text-muted-2">
                       Go to{" "}
@@ -422,38 +396,30 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
                 <p className="px-4 py-6 text-center text-xs text-muted-2">No custody records yet.</p>
               )}
             </div>
-            {canCustody && (
-              <form action={createHandover} className="flex flex-wrap items-end gap-2 border-t border-line bg-surface-raised/50 p-3">
-                <input type="hidden" name="assetId" value={asset.id} />
-                <Field label="Assign / transfer to" className="min-w-[200px] flex-1">
-                  <select name="toUserId" required className={selectClass}>
-                    <option value="">Select custodian…</option>
-                    <optgroup label="Account users">
-                      {custodians.map((u) => (
-                        <option key={u.id} value={u.id}>
-                          {u.name}
-                        </option>
-                      ))}
-                    </optgroup>
-                    {externalCustodians.length > 0 && (
-                      <optgroup label="External users (no account)">
-                        {externalCustodians.map((u) => (
-                          <option key={u.id} value={`ext:${u.id}`}>
-                            {u.firstName} {u.lastName} · {u.department}
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
-                  </select>
-                </Field>
-                <Field label="Note" className="min-w-[180px] flex-1">
-                  <input name="notes" placeholder="Optional note" className={inputClass} />
-                </Field>
-                <button type="submit" className={btn.secondary}>
-                  Create handover
-                </button>
-              </form>
-            )}
+            {canCustody &&
+              (pendingHandoverExists ? (
+                <p className="border-t border-line px-4 py-2.5 text-[11px] text-muted-2">
+                  Handover awaiting signature — sign it from{" "}
+                  <Link href="/custody" className="text-accent hover:underline">
+                    Custody &amp; Handover
+                  </Link>
+                  .
+                </p>
+              ) : asset.status === "In Stock" || asset.status === "Assigned" ? (
+                <CustodyAssignForm
+                  assetId={asset.id}
+                  custodians={custodians.map((u) => ({ id: u.id, name: u.name }))}
+                  externalCustodians={externalCustodians.map((u) => ({
+                    id: u.id,
+                    name: `${u.firstName} ${u.lastName}`.trim(),
+                    department: u.department,
+                  }))}
+                />
+              ) : (
+                <p className="border-t border-line px-4 py-2.5 text-[11px] text-muted-2">
+                  Only available or assigned assets can start a handover.
+                </p>
+              ))}
           </Panel>
 
           {/* Repairs */}
@@ -484,16 +450,16 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
                 <p className="px-4 py-6 text-center text-xs text-muted-2">No repair history.</p>
               )}
             </div>
-            {canRepair && (
-              <div className="border-t border-line px-4 py-2.5">
-                <Link
-                  href={`/repairs?assetId=${asset.id}&new=1`}
-                  className="text-[11px] text-accent hover:underline"
-                >
-                  Open a repair ticket →
-                </Link>
-              </div>
-            )}
+            {canRepair &&
+              (asset.status !== "Retired/Disposed" && !openTicketExists ? (
+                <OpenRepairInlineForm assetId={asset.id} vendors={vendors} canFinance={canFinance} />
+              ) : (
+                <div className="border-t border-line px-4 py-2.5">
+                  <Link href="/repairs" className="text-[11px] text-accent hover:underline">
+                    View in Repairs &amp; Loaners →
+                  </Link>
+                </div>
+              ))}
           </Panel>
 
           {asset.assetType === "SOFTWARE" && (
@@ -515,12 +481,24 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
                       </p>
                     </div>
                     <Badge tone={s.status === "ACTIVE" ? "brand" : "muted"}>{s.status}</Badge>
+                    {canLicense && s.status === "ACTIVE" && <SeatReclaimButton assignmentId={s.id} />}
                   </div>
                 ))}
                 {asset.licenseSeats.length === 0 && (
                   <p className="px-4 py-6 text-center text-xs text-muted-2">No seats assigned.</p>
                 )}
               </div>
+              {canLicense &&
+                (seatsFull ? (
+                  <p className="border-t border-line px-4 py-2.5 text-[11px] text-muted-2">
+                    All {asset.seats} seats are in use — reclaim one above to assign another.
+                  </p>
+                ) : (
+                  <SeatAssignForm
+                    assetId={asset.id}
+                    users={custodians.map((u) => ({ id: u.id, name: u.name }))}
+                  />
+                ))}
             </Panel>
           )}
 
@@ -634,41 +612,15 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
                 <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-[11px] text-muted hover:text-foreground">
                   <Pencil className="h-3.5 w-3.5" /> Open edit form
                 </summary>
-                <form action={updateAsset} className="space-y-3 border-t border-line p-4">
-                  <input type="hidden" name="assetId" value={asset.id} />
-                  <Field label="Name">
-                    <input name="name" defaultValue={asset.name} className={inputClass} />
-                  </Field>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Field label="Serial">
-                      <input name="serial" defaultValue={asset.serial ?? ""} className={inputClass} />
-                    </Field>
-                    <Field label="Condition">
-                      <select name="condition" defaultValue={asset.condition} className={selectClass}>
-                        {["Excellent", "Good", "Fair", "Poor"].map((c) => (
-                          <option key={c} value={c}>
-                            {c}
-                          </option>
-                        ))}
-                      </select>
-                    </Field>
-                  </div>
-                  <Field label="Site">
-                    <select name="siteId" defaultValue={asset.siteId ?? ""} className={selectClass}>
-                      {sitesForEdit.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                  <Field label="Notes">
-                    <textarea name="notes" defaultValue={asset.notes ?? ""} rows={2} className={inputClass} />
-                  </Field>
-                  <button type="submit" className={btn.primary}>
-                    Save changes
-                  </button>
-                </form>
+                <EditAssetForm
+                  assetId={asset.id}
+                  name={asset.name}
+                  serial={asset.serial}
+                  condition={asset.condition}
+                  siteId={asset.siteId}
+                  sites={sitesForEdit}
+                  notes={asset.notes}
+                />
               </details>
             </Panel>
           )}
