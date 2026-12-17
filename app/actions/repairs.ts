@@ -41,23 +41,33 @@ export async function openRepair(formData: FormData): Promise<OpenRepairResult> 
     return fail(`This asset already has an open repair ticket (${openTicket.ticketNo}).`);
   }
 
-  const count = await prisma.repairTicket.count();
-  const ticketNo = `RMA-${new Date().getFullYear()}-${String(201 + count)}`;
-  const rmaNumber = `RMA-${new Date().getFullYear()}-${String(1000 + count)}`;
-
-  const ticket = await prisma.repairTicket.create({
-    data: {
-      ticketNo,
-      rmaNumber,
-      assetId,
-      issue,
-      status: "OPEN",
-      vendorId: str(formData, "vendorId"),
-      openedById: session.user.id,
-      cost: str(formData, "cost") ? Number(str(formData, "cost")) : null,
-      currency: str(formData, "currency") ?? "NGN",
-    },
-  });
+  // Concurrent ticket creation can compute the same next number; retry
+  // with a fresh count on unique violation instead of failing the user.
+  let ticket: Awaited<ReturnType<typeof prisma.repairTicket.create>> | null = null;
+  for (let attempt = 0; attempt < 5 && !ticket; attempt++) {
+    const count = await prisma.repairTicket.count();
+    const ticketNo = `RMA-${new Date().getFullYear()}-${String(201 + count)}`;
+    const rmaNumber = `RMA-${new Date().getFullYear()}-${String(1000 + count)}`;
+    try {
+      ticket = await prisma.repairTicket.create({
+        data: {
+          ticketNo,
+          rmaNumber,
+          assetId,
+          issue,
+          status: "OPEN",
+          vendorId: str(formData, "vendorId"),
+          openedById: session.user.id,
+          cost: str(formData, "cost") ? Number(str(formData, "cost")) : null,
+          currency: str(formData, "currency") ?? "NGN",
+        },
+      });
+    } catch (error) {
+      const code = (error as { code?: string })?.code;
+      if (code !== "P2002" || attempt === 4) throw error;
+    }
+  }
+  if (!ticket) return fail("Could not generate a unique ticket number — please try again.");
 
   await prisma.asset.update({ where: { id: assetId }, data: { status: "Under Repair" } });
 
@@ -69,7 +79,7 @@ export async function openRepair(formData: FormData): Promise<OpenRepairResult> 
     actorId: session.user.id,
     actorName: session.user.name,
     ip: await clientIp(),
-    after: { ticketNo, issue, assetStatus: "Under Repair" },
+    after: { ticketNo: ticket.ticketNo, issue, assetStatus: "Under Repair" },
   });
 
   revalidatePath("/repairs");

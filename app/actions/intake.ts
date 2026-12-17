@@ -152,22 +152,34 @@ export async function createPurchaseOrder(formData: FormData): Promise<void> {
 
   const canFinance = session.can("finance:view");
   const year = new Date().getFullYear();
-  const count = await prisma.purchaseOrder.count();
-  const poNumber = `PO-AMG-${year}-${String(count + 1).padStart(4, "0")}`;
 
-  const po = await prisma.purchaseOrder.create({
-    data: {
-      poNumber,
-      vendorId,
-      invoiceRef: str(formData, "invoiceRef"),
-      currency: canFinance ? (str(formData, "currency") ?? "NGN") : "NGN",
-      totalCost: canFinance ? Number(str(formData, "totalCost") ?? "0") : 0,
-      purchaseDate: str(formData, "purchaseDate")
-        ? new Date(str(formData, "purchaseDate")!)
-        : new Date(),
-      notes: str(formData, "notes"),
-    },
-  });
+  // Concurrent PO creation can compute the same next number; retry with a
+  // fresh count on unique violation instead of failing the user.
+  let po: Awaited<ReturnType<typeof prisma.purchaseOrder.create>> | null = null;
+  let poNumber = "";
+  for (let attempt = 0; attempt < 5 && !po; attempt++) {
+    const count = await prisma.purchaseOrder.count();
+    poNumber = `PO-AMG-${year}-${String(count + 1).padStart(4, "0")}`;
+    try {
+      po = await prisma.purchaseOrder.create({
+        data: {
+          poNumber,
+          vendorId,
+          invoiceRef: str(formData, "invoiceRef"),
+          currency: canFinance ? (str(formData, "currency") ?? "NGN") : "NGN",
+          totalCost: canFinance ? Number(str(formData, "totalCost") ?? "0") : 0,
+          purchaseDate: str(formData, "purchaseDate")
+            ? new Date(str(formData, "purchaseDate")!)
+            : new Date(),
+          notes: str(formData, "notes"),
+        },
+      });
+    } catch (error) {
+      const code = (error as { code?: string })?.code;
+      if (code !== "P2002" || attempt === 4) throw error;
+    }
+  }
+  if (!po) throw new Error("Could not generate a unique PO number — please try again.");
 
   await writeAudit({
     entityType: "PurchaseOrder",

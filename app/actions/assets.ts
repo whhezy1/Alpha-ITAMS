@@ -106,7 +106,6 @@ export async function createAsset(formData: FormData): Promise<CreateAssetResult
     if (!holderUser) return fail("Unknown custodian — choose a custodian from the list.");
   }
   const canFinance = session.can("finance:view");
-  const tag = await nextTag();
   const cost = canFinance ? num(formData, "acquisitionCost") : null;
   const seats = num(formData, "seats");
 
@@ -125,15 +124,26 @@ export async function createAsset(formData: FormData): Promise<CreateAssetResult
     return fail("Purchase date is required — fill in the date before registering.");
   }
 
-  const asset = await prisma.asset.create({
-    data: {
-      tag,
-      name,
-      assetType: software ? "SOFTWARE" : "HARDWARE",
-      categoryId,
-      manufacturer,
-      model: str(formData, "model"),
-      serial: str(formData, "serial"),
+  const serial = str(formData, "serial");
+  if (serial) {
+    const clash = await prisma.asset.findFirst({ where: { serial }, select: { tag: true } });
+    if (clash) return fail(`Serial “${serial}” already belongs to ${clash.tag}.`);
+  }
+
+  // Concurrent registrations can compute the same next tag; retry with a
+  // freshly computed tag on unique violation instead of failing the user.
+  let asset: Awaited<ReturnType<typeof prisma.asset.create>> | null = null;
+  for (let attempt = 0; attempt < 5 && !asset; attempt++) {
+    try {
+      asset = await prisma.asset.create({
+        data: {
+          tag: await nextTag(),
+          name,
+          assetType: software ? "SOFTWARE" : "HARDWARE",
+          categoryId,
+          manufacturer,
+          model: str(formData, "model"),
+          serial,
       macAddress: str(formData, "macAddress"),
       imei: str(formData, "imei"),
       status: str(formData, "status") ?? (software ? "In Stock" : "In Stock"),
@@ -152,8 +162,14 @@ export async function createAsset(formData: FormData): Promise<CreateAssetResult
       renewalDate: software ? date(formData, "renewalDate") : null,
       unitCost: software ? cost : null,
       notes: str(formData, "notes"),
-    },
-  });
+        },
+      });
+    } catch (error) {
+      const code = (error as { code?: string })?.code;
+      if (code !== "P2002" || attempt === 4) throw error;
+    }
+  }
+  if (!asset) return fail("Could not generate a unique asset tag — please try again.");
 
   await writeAudit({
     entityType: "Asset",
@@ -693,6 +709,15 @@ export async function importAssets(rows: ImportRow[]): Promise<ImportResult> {
   const canFinance = session.can("finance:view");
   let imported = 0;
 
+  // Serial clashes (against the database and within the file itself) are
+  // reported per-row instead of silently creating duplicate assets.
+  const existingSerials = await prisma.asset.findMany({
+    where: { serial: { not: null } },
+    select: { serial: true, tag: true },
+  });
+  const serialOwner = new Map<string, string>();
+  for (const s of existingSerials) if (s.serial) serialOwner.set(s.serial, s.tag);
+
   for (const [index, row] of rows.entries()) {
     const line = index + 2; // header is row 1 in the file
     try {
@@ -727,6 +752,11 @@ export async function importAssets(rows: ImportRow[]): Promise<ImportResult> {
       const condition = pick(row.condition, CONDITION_VALUES, "Excellent");
       const cost = canFinance ? parseNumberValue(row.cost) : null;
       const seats = parseNumberValue(row.seats);
+      const rowSerial = row.serial?.trim() || null;
+      if (rowSerial) {
+        const owner = serialOwner.get(rowSerial);
+        if (owner) throw new Error(`Serial “${rowSerial}” already belongs to ${owner}.`);
+      }
       const tag = `${prefix}${String(counter).padStart(4, "0")}`;
       counter += 1;
 
@@ -773,6 +803,7 @@ export async function importAssets(rows: ImportRow[]): Promise<ImportResult> {
         after: { tag: asset.tag, name: asset.name, status: asset.status, source: "CSV import" },
       });
 
+      if (rowSerial) serialOwner.set(rowSerial, asset.tag);
       imported += 1;
     } catch (error) {
       errors.push(`Row ${line}: ${error instanceof Error ? error.message : "could not import."}`);
