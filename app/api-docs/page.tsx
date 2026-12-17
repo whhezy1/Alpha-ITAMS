@@ -26,6 +26,7 @@ import nextDynamic from "next/dynamic";
 import type { ManagedUser, RoleOption } from "@/components/UserManager";
 import type { AssetOption, ManagedAsset } from "@/components/AssetManager";
 import type { ExternalRow } from "@/components/ExternalUserManager";
+import type { BusinessUnitOption, CountryOption, SiteRow } from "@/components/LocationManager";
 
 // Heavy client panels (dialogs, filters) are code-split out of the initial
 // /api-docs bundle; their data still server-renders through props.
@@ -33,6 +34,9 @@ const UserManager = nextDynamic(() => import("@/components/UserManager").then((m
 const AssetManager = nextDynamic(() => import("@/components/AssetManager").then((m) => m.AssetManager));
 const ExternalUserManager = nextDynamic(() =>
   import("@/components/ExternalUserManager").then((m) => m.ExternalUserManager),
+);
+const LocationManager = nextDynamic(() =>
+  import("@/components/LocationManager").then((m) => m.LocationManager),
 );
 import { CopyText } from "@/components/CopyText";
 import { ToastProvider } from "@/components/Toast";
@@ -102,9 +106,22 @@ export default async function ApiDocsPage() {
       fetchAdminAssetsPage({ page: 1, pageSize: 40 }),
       prisma.assetCategory.findMany({ select: { id: true, name: true, kind: true }, orderBy: { name: "asc" } }),
       prisma.site.findMany({
-        select: { id: true, name: true, country: { select: { code: true } } },
+        select: {
+          id: true,
+          code: true,
+          name: true,
+          type: true,
+          city: true,
+          countryId: true,
+          businessUnitId: true,
+          country: { select: { name: true, code: true } },
+          businessUnit: { select: { name: true } },
+          _count: { select: { assets: true, users: true } },
+        },
         orderBy: { name: "asc" },
       }),
+      prisma.country.findMany({ select: { id: true, name: true, code: true }, orderBy: { name: "asc" } }),
+      prisma.businessUnit.findMany({ select: { id: true, name: true, code: true }, orderBy: { name: "asc" } }),
       prisma.externalUser.findMany({
         select: {
           id: true, firstName: true, lastName: true, email: true, department: true,
@@ -138,12 +155,16 @@ export default async function ApiDocsPage() {
   let managedUsers: ManagedUser[] = [];
   let managedAssets: ManagedAsset[] = [];
   let managedExternals: ExternalRow[] = [];
+  let managedSites: SiteRow[] = [];
+  let countryOptions: CountryOption[] = [];
+  let businessUnitOptions: BusinessUnitOption[] = [];
   let categoryOptions: AssetOption[] = [];
   let siteOptions: AssetOption[] = [];
   let managedAssetsTotal = 0;
   let assetsNeedingAttention = 0;
   if (managedResult) {
-    const [users, assetsPage, categoriesRaw, sitesRaw, externalsRaw, externalHoldings] = managedResult;
+    const [users, assetsPage, categoriesRaw, sitesRaw, countriesRaw, businessUnitsRaw, externalsRaw, externalHoldings] =
+      managedResult;
     managedUsers = users;
     managedAssets = assetsPage.assets;
     managedAssetsTotal = assetsPage.total;
@@ -158,6 +179,22 @@ export default async function ApiDocsPage() {
       ...u,
       assetsHeld: heldByExternal.get(u.id) ?? 0,
     }));
+    managedSites = sitesRaw.map((s) => ({
+      id: s.id,
+      code: s.code,
+      name: s.name,
+      type: s.type,
+      city: s.city,
+      countryId: s.countryId,
+      countryName: s.country.name,
+      countryCode: s.country.code,
+      businessUnitId: s.businessUnitId,
+      businessUnitName: s.businessUnit.name,
+      assetsHeld: s._count.assets,
+      usersCount: s._count.users,
+    }));
+    countryOptions = countriesRaw;
+    businessUnitOptions = businessUnitsRaw;
   }
   const custodianOptions: AssetOption[] = [
     ...managedUsers.map((u) => ({
@@ -432,6 +469,41 @@ export default async function ApiDocsPage() {
           </details>
           <ToastProvider>
             <ExternalUserManager externals={managedExternals} canManage={canManageBackend} />
+          </ToastProvider>
+        </section>
+
+        {/* Locations backend */}
+        <section className="mt-14" aria-label="Location management" id="locations">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-brand">
+            Backend · Organisation
+          </p>
+          <h2 className="mt-1 text-[22px] font-semibold tracking-tight text-foreground">
+            Locations — sites &amp; branches
+          </h2>
+          <p className="mb-4 mt-1 max-w-2xl text-sm leading-relaxed text-muted">
+            The branch locations assets, users and cycle counts hang off (Country → Business Unit
+            → Site). Create a site here once and it appears immediately in every site picker
+            across both webs and in the Settings hierarchy.
+          </p>
+          <details className="mb-4 rounded-xl border border-border bg-surface">
+            <summary className="cursor-pointer list-none px-4 py-2.5 text-[12px] font-medium text-muted">
+              How locations work
+            </summary>
+            <ol className="list-inside list-decimal space-y-1.5 border-t border-border px-4 py-3 text-[12px] leading-relaxed text-muted">
+              <li>Create the site with a unique code (e.g. <strong className="text-foreground">HQ-IKO</strong>), name, type and city, then pick its country and business unit.</li>
+              <li>It shows up straight away in Register Asset, the asset profile site picker, custody/cycle-count scopes and the Settings organisation hierarchy.</li>
+              <li>Codes must be unique — duplicates are rejected naming the existing site. Editing a site updates every picker at once.</li>
+              <li>Deletion is blocked while assets, users or cycle counts still reference the site (the message names the counts) — reassign them first, then delete.</li>
+              <li>Verify any change in the <strong className="text-foreground">Audit Trail</strong>.</li>
+            </ol>
+          </details>
+          <ToastProvider>
+            <LocationManager
+              sites={managedSites}
+              countries={countryOptions}
+              businessUnits={businessUnitOptions}
+              canManage={canManageBackend}
+            />
           </ToastProvider>
         </section>
 

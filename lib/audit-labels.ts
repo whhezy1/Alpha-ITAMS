@@ -72,6 +72,8 @@ export async function resolveAuditLabels(rows: AuditRow[]): Promise<Record<strin
     onboardingTasks,
     offboardingCases,
     repairTickets,
+    countries,
+    businessUnits,
   ] = await Promise.all([
     queryIds(ids, (slice) =>
       prisma.user.findMany({
@@ -163,6 +165,18 @@ export async function resolveAuditLabels(rows: AuditRow[]): Promise<Record<strin
         select: { id: true, ticketNo: true },
       }),
     ),
+    queryIds(ids, (slice) =>
+      prisma.country.findMany({
+        where: { id: { in: slice } },
+        select: { id: true, name: true },
+      }),
+    ),
+    queryIds(ids, (slice) =>
+      prisma.businessUnit.findMany({
+        where: { id: { in: slice } },
+        select: { id: true, name: true },
+      }),
+    ),
   ]);
 
   const labels: Record<string, string> = {};
@@ -182,6 +196,8 @@ export async function resolveAuditLabels(rows: AuditRow[]): Promise<Record<strin
   for (const task of onboardingTasks) labels[task.id] = task.employeeName;
   for (const offboarding of offboardingCases) labels[offboarding.id] = offboarding.employeeName;
   for (const ticket of repairTickets) labels[ticket.id] = ticket.ticketNo;
+  for (const country of countries) labels[country.id] = country.name;
+  for (const unit of businessUnits) labels[unit.id] = unit.name;
 
   return labels;
 }
