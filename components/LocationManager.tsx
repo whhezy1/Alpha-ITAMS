@@ -83,7 +83,13 @@ export function LocationManager({
     if (isEdit) fd.set("id", editing.id);
     setError("");
     startTransition(async () => {
-      const result = isEdit ? await updateSite(fd) : await createSite(fd);
+      let result;
+      try {
+        result = isEdit ? await updateSite(fd) : await createSite(fd);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Could not save location.");
+        return;
+      }
       if (!result.ok) {
         setError(result.error);
         return;
@@ -111,7 +117,15 @@ export function LocationManager({
     setError("");
     setNotice("");
     startTransition(async () => {
-      const result = await deleteSite(fd);
+      let result;
+      try {
+        result = await deleteSite(fd);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Could not delete location.";
+        setError(message);
+        toast?.toast({ title: "Could not delete location", detail: message, tone: "error" });
+        return;
+      }
       if (!result.ok) {
         setError(result.error);
         toast?.toast({ title: "Could not delete location", detail: result.error, tone: "error" });

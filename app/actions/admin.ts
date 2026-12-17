@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
-import { requireCan, clientIp } from "@/lib/guard";
+import { clientIp } from "@/lib/guard";
+import { getSession, type Session } from "@/lib/session";
 import { writeAudit } from "@/lib/audit";
 import { hashPassword } from "@/lib/password";
 import { ASSIGNABLE_ROLES, LEADERSHIP_ROLES, ROLE_MAP, roleRank, type RoleKey } from "@/lib/rbac";
@@ -59,6 +60,23 @@ function rankError(actorRole: string, targetRole: string, newRole?: string): str
  * to Super Admin and Head of IT accounts. IT Managers use the main web app
  * but cannot reach the backend user section or its actions.
  */
+/**
+ * Permission gate as a result instead of a throw: a stale-tab or read-only
+ * session gets a readable message in the dialog, not a server error page.
+ */
+async function backendSession(): Promise<
+  { ok: true; session: Session } | { ok: false; error: string }
+> {
+  const session = await getSession();
+  if (!session) return { ok: false, error: "Please sign in again — your session has expired." };
+  const denied = backendAdminError(session.user.role);
+  if (denied) return { ok: false, error: denied };
+  if (!session.role.permissions.includes("settings:write")) {
+    return { ok: false, error: "Not authorized: requires settings:write" };
+  }
+  return { ok: true, session };
+}
+
 function backendAdminError(roleKey: string): string | null {
   return roleKey === "super_admin" || roleKey === "head_of_it"
     ? null
@@ -89,10 +107,10 @@ function revalidateAdmin() {
 }
 
 export async function createUser(formData: FormData): Promise<AdminResult> {
-  const session = await requireCan("settings:write");
   const fail = (error: string): AdminResult => ({ ok: false, error });
-  const denied = backendAdminError(session.user.role);
-  if (denied) return fail(denied);
+  const gate = await backendSession();
+  if (!gate.ok) return fail(gate.error);
+  const session = gate.session;
 
   const name = str(formData, "name");
   const emailRaw = str(formData, "email");
@@ -141,10 +159,10 @@ export async function createUser(formData: FormData): Promise<AdminResult> {
 }
 
 export async function updateUser(formData: FormData): Promise<AdminResult> {
-  const session = await requireCan("settings:write");
   const fail = (error: string): AdminResult => ({ ok: false, error });
-  const denied = backendAdminError(session.user.role);
-  if (denied) return fail(denied);
+  const gate = await backendSession();
+  if (!gate.ok) return fail(gate.error);
+  const session = gate.session;
 
   const userId = str(formData, "userId");
   if (!userId) return fail("Missing user.");
@@ -196,10 +214,10 @@ export async function updateUser(formData: FormData): Promise<AdminResult> {
 }
 
 export async function setUserPassword(formData: FormData): Promise<AdminResult> {
-  const session = await requireCan("settings:write");
   const fail = (error: string): AdminResult => ({ ok: false, error });
-  const denied = backendAdminError(session.user.role);
-  if (denied) return fail(denied);
+  const gate = await backendSession();
+  if (!gate.ok) return fail(gate.error);
+  const session = gate.session;
 
   const userId = str(formData, "userId");
   if (!userId) return fail("Missing user.");
@@ -231,10 +249,10 @@ export async function setUserPassword(formData: FormData): Promise<AdminResult> 
 }
 
 export async function setUserActive(formData: FormData): Promise<AdminResult> {
-  const session = await requireCan("settings:write");
   const fail = (error: string): AdminResult => ({ ok: false, error });
-  const denied = backendAdminError(session.user.role);
-  if (denied) return fail(denied);
+  const gate = await backendSession();
+  if (!gate.ok) return fail(gate.error);
+  const session = gate.session;
 
   const userId = str(formData, "userId");
   if (!userId) return fail("Missing user.");

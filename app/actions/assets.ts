@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireCan, clientIp } from "@/lib/guard";
+import { getSession } from "@/lib/session";
 import { writeAudit } from "@/lib/audit";
 import { normalizeMacAddress } from "@/lib/asset-quality";
 
@@ -75,8 +76,12 @@ export type CreateAssetResult = { ok: true } | { ok: false; error: string };
  * the NEXT_REDIRECT "error" the client treats as success.
  */
 export async function createAsset(formData: FormData): Promise<CreateAssetResult> {
-  const session = await requireCan("asset:write");
   const fail = (error: string): CreateAssetResult => ({ ok: false, error });
+  const session = await getSession();
+  if (!session) return fail("Please sign in again — your session has expired.");
+  if (!session.role.permissions.includes("asset:write")) {
+    return fail("Not authorized: requires asset:write — your role cannot register assets.");
+  }
 
   const name = str(formData, "name");
   const categoryId = str(formData, "categoryId");
@@ -169,8 +174,12 @@ export async function createAsset(formData: FormData): Promise<CreateAssetResult
 export type TransitionResult = { ok: true } | { ok: false; error: string };
 
 export async function transitionAsset(formData: FormData): Promise<TransitionResult> {
-  const session = await requireCan("asset:write");
   const fail = (error: string): TransitionResult => ({ ok: false, error });
+  const session = await getSession();
+  if (!session) return fail("Please sign in again — your session has expired.");
+  if (!session.role.permissions.includes("asset:write")) {
+    return fail("Not authorized: requires asset:write — your role cannot change asset status.");
+  }
 
   const assetId = str(formData, "assetId");
   const toStatus = str(formData, "toStatus");
@@ -335,8 +344,12 @@ export type AssetUpdateResult = { ok: true } | { ok: false; error: string };
  * surface that shows the asset (registry, profile, dashboard, backend page).
  */
 export async function updateAssetDetails(formData: FormData): Promise<AssetUpdateResult> {
-  const session = await requireCan("asset:write");
   const fail = (error: string): AssetUpdateResult => ({ ok: false, error });
+  const session = await getSession();
+  if (!session) return fail("Please sign in again — your session has expired.");
+  if (!session.role.permissions.includes("asset:write")) {
+    return fail("Not authorized: requires asset:write — your role cannot edit assets.");
+  }
 
   const assetId = str(formData, "assetId");
   if (!assetId) return fail("Missing asset.");

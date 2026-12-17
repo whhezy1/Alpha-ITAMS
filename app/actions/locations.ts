@@ -2,8 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
-import { clientIp, requireCan } from "@/lib/guard";
+import { clientIp } from "@/lib/guard";
 import { writeAudit } from "@/lib/audit";
+import { getSession, type Session } from "@/lib/session";
 
 /**
  * Site (location) administration, used by the Locations section on
@@ -29,6 +30,23 @@ function str(fd: FormData, key: string): string | null {
   const v = fd.get(key);
   if (typeof v !== "string" || v.trim() === "") return null;
   return v.trim();
+}
+
+/**
+ * Permission gate as a result instead of a throw: a stale-tab or read-only
+ * session gets a readable message in the dialog, not a server error page.
+ */
+async function backendSession(): Promise<
+  { ok: true; session: Session } | { ok: false; error: string }
+> {
+  const session = await getSession();
+  if (!session) return { ok: false, error: "Please sign in again — your session has expired." };
+  const denied = backendError(session.user.role);
+  if (denied) return { ok: false, error: denied };
+  if (!session.role.permissions.includes("settings:write")) {
+    return { ok: false, error: "Not authorized: requires settings:write" };
+  }
+  return { ok: true, session };
 }
 
 function backendError(role: string): string | null {
@@ -81,10 +99,10 @@ function validateRequired(f: ReturnType<typeof readFields>): string | null {
 }
 
 export async function createSite(formData: FormData): Promise<LocationResult> {
-  const session = await requireCan("settings:write");
   const fail = (error: string): LocationResult => ({ ok: false, error });
-  const denied = backendError(session.user.role);
-  if (denied) return fail(denied);
+  const gate = await backendSession();
+  if (!gate.ok) return fail(gate.error);
+  const session = gate.session;
 
   const f = readFields(formData);
   const requiredError = validateRequired(f);
@@ -109,10 +127,10 @@ export async function createSite(formData: FormData): Promise<LocationResult> {
 }
 
 export async function updateSite(formData: FormData): Promise<LocationResult> {
-  const session = await requireCan("settings:write");
   const fail = (error: string): LocationResult => ({ ok: false, error });
-  const denied = backendError(session.user.role);
-  if (denied) return fail(denied);
+  const gate = await backendSession();
+  if (!gate.ok) return fail(gate.error);
+  const session = gate.session;
 
   const id = str(formData, "id");
   if (!id) return fail("Missing location.");
@@ -154,10 +172,10 @@ export async function updateSite(formData: FormData): Promise<LocationResult> {
 }
 
 export async function deleteSite(formData: FormData): Promise<LocationResult> {
-  const session = await requireCan("settings:write");
   const fail = (error: string): LocationResult => ({ ok: false, error });
-  const denied = backendError(session.user.role);
-  if (denied) return fail(denied);
+  const gate = await backendSession();
+  if (!gate.ok) return fail(gate.error);
+  const session = gate.session;
 
   const id = str(formData, "id");
   if (!id) return fail("Missing location.");
