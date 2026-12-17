@@ -40,6 +40,11 @@ export default async function AssetsPage({
   const where: Prisma.AssetWhereInput = { ...scope };
   if (statusParam && statusParam !== "all") {
     where.status = statusParam === "Available" ? "In Stock" : statusParam;
+  } else {
+    // Retired/disposed assets leave the registry by default; they live in
+    // Disposal & Sanitization's Deleted assets section (explicit status
+    // filter above still surfaces them here when deliberately chosen).
+    where.status = { not: "Retired/Disposed" };
   }
   if (kind && kind !== "all") where.category = { kind };
   if (country && country !== "all") where.country = { code: country };
@@ -115,15 +120,17 @@ export default async function AssetsPage({
       select: { id: true, firstName: true, lastName: true, department: true },
       orderBy: { lastName: "asc" },
     }),
-    // Header tiles are estate-wide (scoped), computed in the DB.
+    // Header tiles describe the visible registry (scoped, retired excluded
+    // to match the default list), computed in the DB.
     prisma.asset.groupBy({
       by: ["status"],
-      where: scope,
+      where: { ...scope, status: { not: "Retired/Disposed" } },
       _count: { _all: true },
     }),
     prisma.asset.count({
       where: {
         ...scope,
+        status: { not: "Retired/Disposed" },
         warrantyExpiry: { not: null, gte: new Date(now), lte: warranty90End },
       },
     }),

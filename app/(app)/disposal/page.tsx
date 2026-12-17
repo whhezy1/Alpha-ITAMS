@@ -17,7 +17,7 @@ export default async function DisposalPage() {
   }
   const scope = assetScope(session);
 
-  const [requests, assets] = await Promise.all([
+  const [requests, assets, retiredAssets] = await Promise.all([
     prisma.disposalRequest.findMany({
       where: { asset: scope },
       include: {
@@ -32,6 +32,22 @@ export default async function DisposalPage() {
       where: { status: { not: "Retired/Disposed" }, ...scope },
       include: { category: true, site: true },
       orderBy: { name: "asc" },
+    }),
+    // Retired assets have left the registry; they live here with their
+    // disposal evidence (latest completed request per asset).
+    prisma.asset.findMany({
+      where: { status: "Retired/Disposed", ...scope },
+      include: {
+        category: true,
+        site: true,
+        disposalRequests: {
+          where: { status: "COMPLETED" },
+          orderBy: [{ completedAt: "desc" }, { signedAt: "desc" }],
+          take: 1,
+          include: { signedBy: true },
+        },
+      },
+      orderBy: { updatedAt: "desc" },
     }),
   ]);
 
@@ -74,6 +90,20 @@ export default async function DisposalPage() {
           site: a.site?.name ?? "",
           category: a.category.name,
         }))}
+      retiredAssets={retiredAssets.map((a) => {
+        const req = a.disposalRequests[0];
+        return {
+          id: a.id,
+          tag: a.tag,
+          name: a.name,
+          category: a.category.name,
+          site: a.site?.name ?? "—",
+          reason: req?.reason ?? null,
+          signedBy: req?.signedBy?.name ?? null,
+          signedAt: (req?.completedAt ?? req?.signedAt)?.toISOString() ?? null,
+          evidence: req?.signatureData ? "Signature" : req?.certificateName ? "Certificate" : null,
+        };
+      })}
       canRequest={canRequest}
       canApprove={canApprove}
       canFinance={session.can("finance:view")}

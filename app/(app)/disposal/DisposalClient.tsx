@@ -26,6 +26,7 @@ import {
   Field,
   PageHeader,
   Panel,
+  SectionTitle,
   btn,
   cn,
   inputClass,
@@ -72,6 +73,18 @@ const STATUS_LABEL: Record<string, string> = {
   COMPLETED: "Completed",
 };
 
+type RetiredAsset = {
+  id: string;
+  tag: string;
+  name: string;
+  category: string;
+  site: string;
+  reason: string | null;
+  signedBy: string | null;
+  signedAt: string | null;
+  evidence: string | null;
+};
+
 function stageOf(r: Request_): "pending" | "approved" | "completed" {
   if (r.status === "COMPLETED") return "completed";
   if (r.status === "PENDING") return "pending";
@@ -81,12 +94,14 @@ function stageOf(r: Request_): "pending" | "approved" | "completed" {
 export function DisposalClient({
   requests,
   assets,
+  retiredAssets,
   canRequest,
   canApprove,
   canFinance,
 }: {
   requests: Request_[];
   assets: { id: string; tag: string; name: string; status: string; site: string; category: string }[];
+  retiredAssets: RetiredAsset[];
   canRequest: boolean;
   canApprove: boolean;
   canFinance: boolean;
@@ -362,6 +377,42 @@ export function DisposalClient({
                 {tab === "pipeline" ? "All retirement requests have cleared approval." : "Completed (signed) disposals will appear here."}
               </p>
             </div>
+          )}
+        </div>
+      </Panel>
+
+      <Panel className="mt-4">
+        <SectionTitle
+          title="Deleted assets"
+          hint="Retired/Disposed — removed from the Asset Registry"
+          action={<Badge tone="neutral">{retiredAssets.length} deleted</Badge>}
+        />
+        <div className="divide-y divide-line">
+          {retiredAssets.map((a) => (
+            <div key={a.id} className="flex flex-wrap items-start justify-between gap-2 px-4 py-3">
+              <div className="min-w-0">
+                <Link href={`/assets/${a.id}`} className="text-[12px] font-medium text-foreground hover:text-accent">
+                  <span className="font-[family-name:var(--font-mono)] text-[11px]">{a.tag}</span> — {a.name}
+                </Link>
+                <p className="mt-0.5 text-[10px] text-muted-2">
+                  {a.category} · {a.site}
+                  {a.reason ? ` · ${a.reason}` : ""}
+                </p>
+              </div>
+              <div className="shrink-0 text-right">
+                {a.evidence ? (
+                  <Badge tone="brand">{a.evidence} on file</Badge>
+                ) : (
+                  <Badge tone="muted">No evidence</Badge>
+                )}
+                <p className="mt-1 text-[10px] text-muted-2">
+                  {a.signedBy ? `${a.signedBy}${a.signedAt ? ` · ${dateShort(a.signedAt)}` : ""}` : "—"}
+                </p>
+              </div>
+            </div>
+          ))}
+          {retiredAssets.length === 0 && (
+            <p className="px-4 py-8 text-center text-xs text-muted-2">No retired assets yet.</p>
           )}
         </div>
       </Panel>
