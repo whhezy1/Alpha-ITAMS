@@ -85,6 +85,16 @@ type RetiredAsset = {
   evidence: string | null;
 };
 
+// Raise-request picker groups, in display order (labels match the
+// user-facing status names used across the app).
+const ASSET_STATUS_GROUPS: { status: string; label: string }[] = [
+  { status: "Assigned", label: "Assigned" },
+  { status: "In Stock", label: "Available" },
+  { status: "Under Repair", label: "Under Repair" },
+  { status: "Ordered", label: "Ordered" },
+  { status: "Missing/Lost", label: "Missing/Lost" },
+];
+
 function stageOf(r: Request_): "pending" | "approved" | "completed" {
   if (r.status === "COMPLETED") return "completed";
   if (r.status === "PENDING") return "pending";
@@ -192,6 +202,27 @@ export function DisposalClient({
         r.requestedBy.toLowerCase().includes(q),
     );
   }, [list, query]);
+
+  // Raise-request picker: grouped by status, highest AMG number first
+  // within each group (same convention as the handover picker).
+  const assetGroups = useMemo(() => {
+    const byStatus = new Map<string, typeof assets>();
+    for (const a of assets) {
+      const arr = byStatus.get(a.status) ?? [];
+      arr.push(a);
+      byStatus.set(a.status, arr);
+    }
+    const desc = (x: (typeof assets)[number], y: (typeof assets)[number]) =>
+      y.tag.localeCompare(x.tag);
+    const groups = ASSET_STATUS_GROUPS.map((g) => ({
+      label: g.label,
+      items: [...(byStatus.get(g.status) ?? [])].sort(desc),
+    })).filter((g) => g.items.length > 0);
+    const known = new Set(ASSET_STATUS_GROUPS.map((g) => g.status));
+    const other = assets.filter((a) => !known.has(a.status)).sort(desc);
+    if (other.length > 0) groups.push({ label: "Other", items: other });
+    return groups;
+  }, [assets]);
 
   const awaitingHead = pipeline.filter((r) => stageOf(r) === "pending").length;
   const awaitingSignature = pipeline.filter((r) => stageOf(r) === "approved").length;
@@ -463,10 +494,14 @@ export function DisposalClient({
               <Field label="Asset" required>
                 <select name="assetId" required className={selectClass}>
                   <option value="">Select asset…</option>
-                  {assets.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.tag} — {a.name} ({a.status})
-                    </option>
+                  {assetGroups.map((g) => (
+                    <optgroup key={g.label} label={g.label}>
+                      {g.items.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.tag} — {a.name} ({a.site})
+                        </option>
+                      ))}
+                    </optgroup>
                   ))}
                 </select>
               </Field>
