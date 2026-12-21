@@ -507,9 +507,9 @@ export function CustodyClient({
 
       {/* New handover modal */}
       {newOpen && (
-        <div className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto p-4 sm:p-8">
-          <div className="fixed inset-0 bg-[#141414]/40 backdrop-blur-sm" onClick={() => setNewOpen(false)} />
-          <div className="relative my-auto w-full max-w-lg rounded-2xl border border-line-strong bg-surface shadow-2xl">
+        <div className="fixed inset-0 z-[70] overflow-y-auto p-4 sm:p-8">
+          <div className="fixed inset-0 bg-[#141414]/40" onClick={() => setNewOpen(false)} />
+          <div className="relative mx-auto w-full max-w-lg rounded-2xl border border-line-strong bg-surface shadow-2xl">
             <div className="flex items-center justify-between border-b border-line px-5 py-3">
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">Custody</p>
@@ -602,9 +602,9 @@ export function CustodyClient({
 
       {/* Signature modal */}
       {signing && (
-        <div className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto p-4 sm:p-8">
-          <div className="fixed inset-0 bg-[#141414]/40 backdrop-blur-sm" onClick={() => setSigning(null)} />
-          <div className="relative my-auto w-full max-w-lg rounded-2xl border border-line-strong bg-surface shadow-2xl">
+        <div className="fixed inset-0 z-[70] overflow-y-auto p-4 sm:p-8">
+          <div className="fixed inset-0 bg-[#141414]/40" onClick={() => setSigning(null)} />
+          <div className="relative mx-auto w-full max-w-lg rounded-2xl border border-line-strong bg-surface shadow-2xl">
             <div className="flex items-center justify-between border-b border-line px-5 py-3">
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">Digital signature</p>

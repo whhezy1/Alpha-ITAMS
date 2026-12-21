@@ -15,7 +15,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** Live record counts for the backend showcase. Manager-only data — callers must gate this. */
 export async function getBackendStats(): Promise<BackendStats> {
   // One UNION ALL round-trip for every table count, instead of 20 parallel
-  // COUNT queries queuing on the connection pool (~100ms+ per Neon round-trip).
+  // COUNT queries queuing on the connection pool (~100ms+ per DB round-trip).
   const countParts = TABLES.map(
     (table) =>
       Prisma.sql`SELECT ${table.model} AS model, COUNT(*)::int AS count FROM ${Prisma.raw(`"${table.model}"`)}`,

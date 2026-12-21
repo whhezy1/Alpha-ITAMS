@@ -5,10 +5,10 @@ const globalForPrisma = globalThis as unknown as {
 };
 
 /**
- * The app runs on Neon Postgres (see prisma/schema.prisma). DATABASE_URL is
- * the pooled connection used at runtime; DATABASE_URL_UNPOOLED is the direct
- * URL Prisma migrations connect through. Both are set in `.env` locally (via
- * `neon env pull`) and in the Vercel project environment in production, so
+ * The app runs on Supabase Postgres (see prisma/schema.prisma). DATABASE_URL
+ * is the pooled Supavisor connection used at runtime; DATABASE_URL_UNPOOLED
+ * is the direct URL Prisma migrations connect through. Both are set in
+ * `.env` locally and in the Vercel project environment in production, so
  * data — including backend-created users — persists across deploys and
  * serverless instance recycles.
  *
@@ -16,8 +16,8 @@ const globalForPrisma = globalThis as unknown as {
  * so a per-instance limit of 1 serializes everything behind one connection
  * and times out under concurrency (measured: P2024 pool timeouts). Unless
  * the URL already pins them, runtime connections use connection_limit=10
- * with pool_timeout=30 — modest per instance, multiplexed by Neon's pooler
- * across instances. Migrations keep the raw env URLs.
+ * with pool_timeout=30 — modest per instance, multiplexed by the Supavisor
+ * pooler across instances. Migrations keep the raw env URLs.
  */
 function runtimeDatabaseUrl(): string | undefined {
   const raw = process.env.DATABASE_URL;

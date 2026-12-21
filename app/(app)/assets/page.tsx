@@ -64,8 +64,19 @@ export default async function AssetsPage({
   const now = new Date().getTime();
   const warranty90End = new Date(now + 90 * 86400000);
 
+  // When no filter is applied the status aggregate below already counts
+  // every visible asset (same scope + retired-exclusion where), so the
+  // pagination total reuses that sum instead of paying for a second
+  // COUNT(*) round trip. Filtered views still get the exact filtered count.
+  const hasFilters =
+    (statusParam && statusParam !== "all") ||
+    (kind && kind !== "all") ||
+    (country && country !== "all") ||
+    (site && site !== "all") ||
+    Boolean(q);
+
   const [
-    total,
+    countResult,
     assets,
     categories,
     sites,
@@ -74,7 +85,7 @@ export default async function AssetsPage({
     statusGroups,
     warrantyCount,
   ] = await Promise.all([
-    prisma.asset.count({ where }),
+    hasFilters ? prisma.asset.count({ where }) : Promise.resolve(null),
     prisma.asset.findMany({
       where,
       select: {
@@ -136,6 +147,8 @@ export default async function AssetsPage({
     }),
   ]);
 
+  const total =
+    countResult ?? statusGroups.reduce((sum, g) => sum + g._count._all, 0);
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const page = Math.min(requestedPage, totalPages);
 

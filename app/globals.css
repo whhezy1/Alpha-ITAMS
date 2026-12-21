@@ -129,14 +129,18 @@ body {
   scrollbar-width: thin;
 }
 
+/*
+ * Page entrance fade. Deliberately opacity-only: a transform here would make
+ * this element the containing block for any `position: fixed` descendants
+ * (modals, backdrops), pinning them inside the page box instead of the
+ * viewport — the "box that doesn't cover the page" bug.
+ */
 @keyframes fade-up {
   from {
     opacity: 0;
-    transform: translateY(8px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 

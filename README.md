@@ -6,12 +6,13 @@ The app opens on the sign-in page. Sign in with a work email and password. The c
 
 ## Running locally
 
-Prerequisites: **Node.js ≥ 20.9** and a Neon Postgres database (the app
+Prerequisites: **Node.js ≥ 20.9** and a Supabase Postgres database (the app
 connects to the same database in development and production — local changes
 write to the live data, so use throwaway test rows and clean them up).
 
-1. **Configure environment** — copy `.env.example` to `.env` and fill it in,
-   or run `neon env pull` to populate `.env` from Neon directly:
+1. **Configure environment** — copy `.env.example` to `.env` and fill it in
+   from the Supabase dashboard (Settings → Database → Connection string,
+   transaction pooler on port 6543):
    ```bash
    cp .env.example .env   # Windows PowerShell: Copy-Item .env.example .env
    ```
@@ -50,7 +51,7 @@ app/api/             # Route handlers (auth, health, exports, admin assets)
 app/actions/         # Server actions (assets, custody, repairs, intake, …)
 components/          # Shared UI (AppShell, managers, modals)
 lib/                 # RBAC, session (signed tokens), audit, seed, formatting
-prisma/schema.prisma # Neon Postgres schema (21 models)
+prisma/schema.prisma # Supabase Postgres schema (21 models)
 ```
 
 `SITE.md` is the living product changelog and design record for this app.
@@ -59,7 +60,7 @@ prisma/schema.prisma # Neon Postgres schema (21 models)
 
 - [Next.js 16](https://nextjs.org/) (App Router, Turbopack) + React 19
 - [Tailwind CSS v4](https://tailwindcss.com/) — monochrome grey + green theme
-- [Prisma 6](https://www.prisma.io/) on [Neon Postgres](https://neon.tech/)
+- [Prisma 6](https://www.prisma.io/) on [Supabase Postgres](https://supabase.com/)
 - Self-hosted Inter + JetBrains Mono via `next/font`
 
 ## Deploy
@@ -83,7 +84,7 @@ npm start
 
 ### How the database works
 
-The app runs on **Neon Postgres** (`prisma/schema.prisma` provider `postgresql`). `DATABASE_URL` is the pooled connection used at runtime; `DATABASE_URL_UNPOOLED` is the direct connection Prisma migrations use (wired via `directUrl`). Run `neon env pull` (Neon CLI) to populate `.env` locally, and set the same variables in the Vercel project environment for production. Data persists across deploys and serverless instance recycles — users created in the backend remain able to sign in on the main page. The first request against an empty database seeds the demo estate and the bootstrap Super Admin.
+The app runs on **Supabase Postgres** (`prisma/schema.prisma` provider `postgresql`). `DATABASE_URL` is the pooled Supavisor connection used at runtime (`?pgbouncer=true`, port 6543); `DATABASE_URL_UNPOOLED` is the direct connection Prisma migrations use (wired via `directUrl`). Copy the connection string from the Supabase dashboard (Settings → Database → Connection string) into `.env` locally, and set the same variables in the Vercel project environment for production. Data persists across deploys and serverless instance recycles — users created in the backend remain able to sign in on the main page. The first request against an empty database seeds the demo estate and the bootstrap Super Admin.
 
 ### Sign-in accounts
 
@@ -95,7 +96,7 @@ Asset Registry → **Import CSV** accepts a drag-and-drop file or pasted rows. D
 
 ### Viewing the backend
 
-Open **`/api-docs`** on the main site — or the permanent backend address: **https://api-itams.vercel.app**. The address bar stays on that domain: the backend host proxies the same deployment instead of redirecting. That host is backend-only: its sign-in panel says "Sign in to ITAMS backend" and signing in lands in the showcase (not the main dashboard), while main-web console pages typed on that host forward to `/api-docs`. On the main site you still land on the sign-in page first if you are not signed in, and are returned to the showcase after signing in as IT leadership. The page shows HTTP endpoints with curl examples, the server-action catalogue with required permissions, database tables and fields with live row counts, and the roles × permissions matrix. It is also where backend editing happens: the **Users** section creates/edits accounts (role dropdown — Super Admin, Head of IT, IT Manager and read-only Internal Control, all of which can sign in on the main page immediately; hierarchy-gated so only a Super Admin can mint Super Admins), resets passwords, and activates/deactivates users; the **Assets checker** flags likely typos (duplicate/missing serials, malformed MAC/IMEI, inverted dates, status/custodian mismatches) and lets you correct asset information. Both write to the same Neon database as the main web (changes appear in the Registry, profiles, dashboard, reports and `/track` immediately) and every edit is audit-logged. Programmatic access: `GET /api/health` (status; counts for leadership sessions only) and `GET /api/openapi.json` (OpenAPI 3.1 spec generated from `lib/api-catalogue.ts`). For raw database browsing, run `npx prisma studio` and open http://localhost:5555 — it connects through your `.env` to the same Neon database the app uses.
+Open **`/api-docs`** on the main site — or the permanent backend address: **https://api-itams.vercel.app**. The address bar stays on that domain: the backend host proxies the same deployment instead of redirecting. That host is backend-only: its sign-in panel says "Sign in to ITAMS backend" and signing in lands in the showcase (not the main dashboard), while main-web console pages typed on that host forward to `/api-docs`. On the main site you still land on the sign-in page first if you are not signed in, and are returned to the showcase after signing in as IT leadership. The page shows HTTP endpoints with curl examples, the server-action catalogue with required permissions, database tables and fields with live row counts, and the roles × permissions matrix. It is also where backend editing happens: the **Users** section creates/edits accounts (role dropdown — Super Admin, Head of IT, IT Manager and read-only Internal Control, all of which can sign in on the main page immediately; hierarchy-gated so only a Super Admin can mint Super Admins), resets passwords, and activates/deactivates users; the **Assets checker** flags likely typos (duplicate/missing serials, malformed MAC/IMEI, inverted dates, status/custodian mismatches) and lets you correct asset information. Both write to the same Supabase database as the main web (changes appear in the Registry, profiles, dashboard, reports and `/track` immediately) and every edit is audit-logged. Programmatic access: `GET /api/health` (status; counts for leadership sessions only) and `GET /api/openapi.json` (OpenAPI 3.1 spec generated from `lib/api-catalogue.ts`). For raw database browsing, run `npx prisma studio` and open http://localhost:5555 — it connects through your `.env` to the same Supabase database the app uses.
 
 ---
 

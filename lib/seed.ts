@@ -65,7 +65,7 @@ function bootstrapAdminPassword(): string {
 
 export async function ensureBootstrapAdmin(): Promise<void> {
   // Fast path (every cold start): when the bootstrap account already exists
-  // with a password this is two reads and zero writes — scale-to-zero Neon
+  // with a password this is two reads and zero writes — scale-to-zero Supabase
   // instances must not pay a write on every boot.
   const existing = await prisma.user.findUnique({
     where: { id: BOOTSTRAP_ADMIN_ID },

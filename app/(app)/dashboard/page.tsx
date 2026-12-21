@@ -344,7 +344,7 @@ export default async function DashboardPage() {
           <span className="h-1.5 w-1.5 rounded-full bg-accent pulse-dot" /> All systems operational
         </span>
         <span className="text-muted-2">·</span>
-        <span>Neon Postgres primary · 150ms p95</span>
+        <span>Supabase Postgres primary · Frankfurt (fra1)</span>
         <span className="text-muted-2">·</span>
         <span>Entra ID sync {relative(logs[0]?.createdAt ?? new Date())}</span>
         <span className="text-muted-2">·</span>

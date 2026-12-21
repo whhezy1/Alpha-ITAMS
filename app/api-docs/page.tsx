@@ -294,8 +294,8 @@ export default async function ApiDocsPage() {
           <StatusTile
             icon={Database}
             label="Database"
-            value="Neon Postgres"
-            sub="Lakebase Postgres via Prisma — 21 tables, schema below."
+            value="Supabase Postgres"
+            sub="Postgres via Supavisor pooler + Prisma — 21 tables, schema below."
           />
           <StatusTile
             icon={KeyRound}

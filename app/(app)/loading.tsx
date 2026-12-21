@@ -1,7 +1,7 @@
 /**
  * Route-transition skeleton for the signed-in app. Shown instantly on
  * navigation while the server component streams in, so page changes feel
- * responsive even when Neon round-trips take a few hundred milliseconds.
+ * responsive even when database round-trips take a few hundred milliseconds.
  */
 export default function AppLoading() {
   return (

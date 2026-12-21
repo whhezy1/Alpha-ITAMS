@@ -496,9 +496,9 @@ export default function AssetsClient({
 
       {/* New asset modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto p-4 sm:p-8">
-          <div className="fixed inset-0 bg-[#141414]/40 backdrop-blur-sm" onClick={closeModal} />
-          <div className="relative my-auto w-full max-w-3xl rounded-2xl border border-border bg-surface shadow-xl shadow-[#141414]/10">
+        <div className="fixed inset-0 z-[70] overflow-y-auto p-4 sm:p-8">
+          <div className="fixed inset-0 bg-[#141414]/40" onClick={closeModal} />
+          <div className="relative mx-auto w-full max-w-3xl rounded-2xl border border-border bg-surface shadow-xl shadow-[#141414]/10">
             <div className="flex items-center justify-between border-b border-line px-5 py-3">
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">New record</p>
@@ -547,7 +547,7 @@ export default function AssetsClient({
                   formRef.current?.requestSubmit();
                 }
               }}
-              className="max-h-[75vh] space-y-4 overflow-y-auto p-5"
+              className="space-y-4 p-5"
             >
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Field label="Asset name" required className="sm:col-span-2">
