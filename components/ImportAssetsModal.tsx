@@ -298,9 +298,9 @@ export function ImportAssetsModal({
   }
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 sm:p-8">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto p-4 sm:p-8">
       <div className="fixed inset-0 bg-[#141414]/40 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative flex max-h-full w-full max-w-4xl flex-col rounded-2xl border border-border bg-surface shadow-xl shadow-[#141414]/10">
+      <div className="relative flex max-h-[85dvh] w-full max-w-3xl flex-col rounded-2xl border border-border bg-surface shadow-xl shadow-[#141414]/10">
         <div className="flex items-center justify-between border-b border-border px-5 py-3">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">
