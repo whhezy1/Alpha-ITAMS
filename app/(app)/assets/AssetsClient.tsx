@@ -496,206 +496,199 @@ export default function AssetsClient({
 
       {/* New asset modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-[70] overflow-y-auto p-4 sm:p-8">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 sm:p-8">
           <div className="fixed inset-0 bg-[#141414]/40 backdrop-blur-sm" onClick={closeModal} />
-          <div
-            className="relative mx-auto flex min-h-full w-full max-w-3xl items-center justify-center"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) closeModal();
-            }}
-          >
-            <div className="w-full rounded-2xl border border-border bg-surface shadow-xl shadow-[#141414]/10">
-              <div className="flex items-center justify-between border-b border-line px-5 py-3">
-                <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">New record</p>
-                  <h2 className="text-[15px] font-semibold text-foreground">Register an asset</h2>
-                </div>
-                <button type="button" onClick={closeModal} className="grid h-8 w-8 place-items-center rounded-lg border border-line text-muted">
-                  <X className="h-4 w-4" />
-                </button>
+          <div className="relative flex max-h-full w-full max-w-3xl flex-col rounded-2xl border border-border bg-surface shadow-xl shadow-[#141414]/10">
+            <div className="flex items-center justify-between border-b border-line px-5 py-3">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">New record</p>
+                <h2 className="text-[15px] font-semibold text-foreground">Register an asset</h2>
               </div>
-              <form
-                ref={formRef}
-                action={async (fd) => {
-                  const assetName = String(fd.get("name") ?? "") || undefined;
-                  try {
-                    const result = await createAsset(fd);
-                    if (!result.ok) {
-                      toast?.toast({
-                        title: "Could not register asset",
-                        detail: result.error,
-                        tone: "error",
-                      });
-                      return;
-                    }
-                    toast?.toast({ title: "Asset created successfully", detail: assetName });
-                    closeModal();
-                  } catch (e) {
-                    // createAsset ends with redirect() to the new asset page —
-                    // that NEXT_REDIRECT "error" is success, not failure. Queue
-                    // the success toast for the destination page and rethrow
-                    // untouched so Next performs the navigation.
-                    const digest = (e as { digest?: unknown } | null)?.digest;
-                    if (typeof digest === "string" && digest.startsWith("NEXT_REDIRECT")) {
-                      queuePendingToast({ title: "Asset created successfully", detail: assetName });
-                      throw e;
-                    }
+              <button type="button" onClick={closeModal} className="grid h-8 w-8 place-items-center rounded-lg border border-line text-muted">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <form
+              ref={formRef}
+              action={async (fd) => {
+                const assetName = String(fd.get("name") ?? "") || undefined;
+                try {
+                  const result = await createAsset(fd);
+                  if (!result.ok) {
                     toast?.toast({
                       title: "Could not register asset",
-                      detail: e instanceof Error ? e.message : undefined,
+                      detail: result.error,
                       tone: "error",
                     });
+                    return;
                   }
-                }}
-                onKeyDown={(e) => {
-                  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-                    e.preventDefault();
-                    formRef.current?.requestSubmit();
+                  toast?.toast({ title: "Asset created successfully", detail: assetName });
+                  closeModal();
+                } catch (e) {
+                  // createAsset ends with redirect() to the new asset page —
+                  // that NEXT_REDIRECT "error" is success, not failure. Queue
+                  // the success toast for the destination page and rethrow
+                  // untouched so Next performs the navigation.
+                  const digest = (e as { digest?: unknown } | null)?.digest;
+                  if (typeof digest === "string" && digest.startsWith("NEXT_REDIRECT")) {
+                    queuePendingToast({ title: "Asset created successfully", detail: assetName });
+                    throw e;
                   }
-                }}
-                className="space-y-4 p-5"
-              >
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <Field label="Asset name" required className="sm:col-span-2">
-                    <input name="name" required placeholder="e.g. Dell Latitude 7440 Laptop" className={inputClass} />
-                  </Field>
-                  <Field label="Category" required>
-                    <select
-                      name="categoryId"
-                      value={selectedCategory}
-                      onChange={(e) => setSelectedCategory(e.target.value)}
-                      className={selectClass}
-                    >
-                      {categories.map((c) => (
+                  toast?.toast({
+                    title: "Could not register asset",
+                    detail: e instanceof Error ? e.message : undefined,
+                    tone: "error",
+                  });
+                }
+              }}
+              onKeyDown={(e) => {
+                if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+                  e.preventDefault();
+                  formRef.current?.requestSubmit();
+                }
+              }}
+              className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5"
+            >
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Field label="Asset name" required className="sm:col-span-2">
+                  <input name="name" required placeholder="e.g. Dell Latitude 7440 Laptop" className={inputClass} />
+                </Field>
+                <Field label="Category" required>
+                  <select
+                    name="categoryId"
+                    value={selectedCategory}
+                    onChange={(e) => setSelectedCategory(e.target.value)}
+                    className={selectClass}
+                  >
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Site / branch" required>
+                  <select name="siteId" required className={selectClass}>
+                    <option value="">Select site…</option>
+                    {sites.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Manufacturer" required>
+                  <input name="manufacturer" required placeholder="Dell / HP / Cisco…" className={inputClass} />
+                </Field>
+                <Field label="Model">
+                  <input name="model" className={inputClass} />
+                </Field>
+                <Field label="Serial number">
+                  <input name="serial" placeholder="Scan or type serial" className={inputClass} />
+                </Field>
+                <Field label="Status">
+                  <select name="status" defaultValue="In Stock" className={selectClass}>
+                    <option value="Ordered">Ordered</option>
+                    <option value="In Stock">Available</option>
+                    <option value="Assigned">Assigned</option>
+                  </select>
+                </Field>
+                <Field label="MAC address" hint="Hardware only">
+                  <input name="macAddress" placeholder="A4:12:34:56:78:9A" className={inputClass} />
+                </Field>
+                <Field label="IMEI" hint="Rugged phones / tablets">
+                  <input name="imei" className={inputClass} />
+                </Field>
+                <Field label="Condition">
+                  <select name="condition" defaultValue="Excellent" className={selectClass}>
+                    {["Excellent", "Good", "Fair", "Poor"].map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Custodian" hint="Required if assigning now">
+                  <select name="custodianId" className={selectClass}>
+                    <option value="">Unassigned</option>
+                    <optgroup label="Account users">
+                      {custodians.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.label}
                         </option>
                       ))}
-                    </select>
-                  </Field>
-                  <Field label="Site / branch" required>
-                    <select name="siteId" required className={selectClass}>
-                      <option value="">Select site…</option>
-                      {sites.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.label}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                  <Field label="Manufacturer" required>
-                    <input name="manufacturer" required placeholder="Dell / HP / Cisco…" className={inputClass} />
-                  </Field>
-                  <Field label="Model">
-                    <input name="model" className={inputClass} />
-                  </Field>
-                  <Field label="Serial number">
-                    <input name="serial" placeholder="Scan or type serial" className={inputClass} />
-                  </Field>
-                  <Field label="Status">
-                    <select name="status" defaultValue="In Stock" className={selectClass}>
-                      <option value="Ordered">Ordered</option>
-                      <option value="In Stock">Available</option>
-                      <option value="Assigned">Assigned</option>
-                    </select>
-                  </Field>
-                  <Field label="MAC address" hint="Hardware only">
-                    <input name="macAddress" placeholder="A4:12:34:56:78:9A" className={inputClass} />
-                  </Field>
-                  <Field label="IMEI" hint="Rugged phones / tablets">
-                    <input name="imei" className={inputClass} />
-                  </Field>
-                  <Field label="Condition">
-                    <select name="condition" defaultValue="Excellent" className={selectClass}>
-                      {["Excellent", "Good", "Fair", "Poor"].map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                  <Field label="Custodian" hint="Required if assigning now">
-                    <select name="custodianId" className={selectClass}>
-                      <option value="">Unassigned</option>
-                      <optgroup label="Account users">
-                        {custodians.map((c) => (
+                    </optgroup>
+                    {externalCustodians.length > 0 && (
+                      <optgroup label="External users (no account)">
+                        {externalCustodians.map((c) => (
                           <option key={c.id} value={c.id}>
                             {c.label}
                           </option>
                         ))}
                       </optgroup>
-                      {externalCustodians.length > 0 && (
-                        <optgroup label="External users (no account)">
-                          {externalCustodians.map((c) => (
-                            <option key={c.id} value={c.id}>
-                              {c.label}
-                            </option>
-                          ))}
-                        </optgroup>
-                      )}
-                    </select>
-                  </Field>
-                  {canFinance && (
-                    <>
-                      <Field label="Acquisition cost" required>
-                        <input name="acquisitionCost" type="number" step="0.01" min="0.01" required placeholder="0" className={inputClass} />
-                      </Field>
-                      <Field label="Currency">
-                        <select name="currency" defaultValue="NGN" className={selectClass}>
-                          {Object.entries(CURRENCIES).map(([code, meta]) => (
-                            <option key={code} value={code}>
-                              {code} — {meta.label}
-                            </option>
-                          ))}
-                        </select>
-                      </Field>
-                    </>
-                  )}
-                  <Field label="Purchase date" required>
-                    <input name="purchaseDate" type="date" required className={inputClass} />
-                  </Field>
-                  <Field label="Warranty expiry">
-                    <input name="warrantyExpiry" type="date" className={inputClass} />
-                  </Field>
-                  {isSoftware && (
-                    <>
-                      <Field label="Seats purchased">
-                        <input name="seats" type="number" defaultValue={1} min={1} className={inputClass} />
-                      </Field>
-                      <Field label="Renewal date">
-                        <input name="renewalDate" type="date" className={inputClass} />
-                      </Field>
-                    </>
-                  )}
-                  <Field label="Notes" className="sm:col-span-2">
-                    <textarea
-                      name="notes"
-                      rows={2}
-                      placeholder="Anything the next technician should know…"
-                      className="w-full rounded-lg border border-border bg-white px-3 py-2 text-[13px] text-foreground placeholder:text-muted-2 outline-none transition focus:border-accent/60 focus:ring-2 focus:ring-accent/15"
-                    />
-                  </Field>
+                    )}
+                  </select>
+                </Field>
+                {canFinance && (
+                  <>
+                    <Field label="Acquisition cost" required>
+                      <input name="acquisitionCost" type="number" step="0.01" min="0.01" required placeholder="0" className={inputClass} />
+                    </Field>
+                    <Field label="Currency">
+                      <select name="currency" defaultValue="NGN" className={selectClass}>
+                        {Object.entries(CURRENCIES).map(([code, meta]) => (
+                          <option key={code} value={code}>
+                            {code} — {meta.label}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                  </>
+                )}
+                <Field label="Purchase date" required>
+                  <input name="purchaseDate" type="date" required className={inputClass} />
+                </Field>
+                <Field label="Warranty expiry">
+                  <input name="warrantyExpiry" type="date" className={inputClass} />
+                </Field>
+                {isSoftware && (
+                  <>
+                    <Field label="Seats purchased">
+                      <input name="seats" type="number" defaultValue={1} min={1} className={inputClass} />
+                    </Field>
+                    <Field label="Renewal date">
+                      <input name="renewalDate" type="date" className={inputClass} />
+                    </Field>
+                  </>
+                )}
+                <Field label="Notes" className="sm:col-span-2">
+                  <textarea
+                    name="notes"
+                    rows={2}
+                    placeholder="Anything the next technician should know…"
+                    className="w-full rounded-lg border border-border bg-white px-3 py-2 text-[13px] text-foreground placeholder:text-muted-2 outline-none transition focus:border-accent/60 focus:ring-2 focus:ring-accent/15"
+                  />
+                </Field>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+                <div className="flex flex-col gap-1">
+                  <span className="text-[10px] text-muted-2">
+                    Asset name, category, site, manufacturer, acquisition cost and purchase date
+                    must be filled in before registering.
+                  </span>
+                  <span className="text-[10px] text-muted-2">
+                    Asset ID is auto-generated as <span className="font-[family-name:var(--font-mono)]">AMG-IT-YYYY-XXXX</span>
+                  </span>
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-                  <div className="flex flex-col gap-1">
-                    <span className="text-[10px] text-muted-2">
-                      Asset name, category, site, manufacturer, acquisition cost and purchase date
-                      must be filled in before registering.
-                    </span>
-                    <span className="text-[10px] text-muted-2">
-                      Asset ID is auto-generated as <span className="font-[family-name:var(--font-mono)]">AMG-IT-YYYY-XXXX</span>
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button type="button" onClick={closeModal} className={btn.secondary}>
-                      Cancel
-                    </button>
-                    <SubmitBtn label="Create asset" />
-                  </div>
+                <div className="flex items-center gap-2">
+                  <button type="button" onClick={closeModal} className={btn.secondary}>
+                    Cancel
+                  </button>
+                  <SubmitBtn label="Create asset" />
                 </div>
-              </form>
+              </div>
+            </form>
             </div>
-          </div>
         </div>
       )}
       {importOpen && (
