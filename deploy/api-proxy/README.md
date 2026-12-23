@@ -1,12 +1,12 @@
-# ITAMS backend host (`api-itams.vercel.app`)
+# ITAMS backend host (`api-alphamead-itams.vercel.app`)
 
 This folder is the source of the tiny Vercel project that owns
-**https://api-itams.vercel.app** â€” the permanent address of the API & Backend
+**https://api-alphamead-itams.vercel.app** — the permanent address of the API & Backend
 Showcase.
 
 `vercel.json` rewrites every path to the main ITAMS deployment, so the browser
-address bar stays on `api-itams.vercel.app` while the real app (routes, server
-actions, database access) is served by `alpha-mead-itams`. Nothing is built
+address bar stays on `api-alphamead-itams.vercel.app` while the real app (routes, server
+actions, database access) is served by `alphamead-itams.vercel.app`. Nothing is built
 here: it is one rewrite rule, no build step, no secrets.
 
 The app trusts this host through `experimental.serverActions.allowedOrigins` in
@@ -20,9 +20,10 @@ push-to-deploy for the app does not touch it.
 
 ```powershell
 cd deploy/api-proxy
-npx vercel link --yes --scope wheezy3 --project api-itams
+npx vercel link --yes --scope <your-vercel-scope> --project api-alphamead-itams
 npx vercel --prod --yes
 ```
 
-`api-alpha-itams.vercel.app` is the old address; it 307-redirects to
-`https://api-itams.vercel.app` so old bookmarks still land in the right place.
+Legacy alias: `api-itams.vercel.app` can also be kept pointed at the same proxy
+for backward compatibility. The old `api-alpha-itams.vercel.app` address may
+307-redirect to the canonical backend domain.

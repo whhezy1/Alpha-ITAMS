@@ -65,7 +65,7 @@ prisma/schema.prisma # Supabase Postgres schema (21 models)
 
 ## Deploy
 
-Live site: **https://alpha-mead-itams.vercel.app**
+Live site: **https://alphamead-itams.vercel.app**
 
 Deploy to Vercel with one click:
 

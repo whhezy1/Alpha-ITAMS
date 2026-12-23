@@ -6,7 +6,7 @@ import { ROLE_COOKIE, SESSION_COOKIE, USER_COOKIE } from "@/lib/session";
  * Any old bookmarked role-switch link now simply clears the session.
  *
  * The `Location` header is relative so the redirect stays on whichever host the
- * browser used, including the api-itams.vercel.app backend address.
+ * browser used, including the api-alphamead-itams.vercel.app (or legacy api-itams.vercel.app) backend address.
  */
 export async function GET() {
   const res = new NextResponse(null, {
