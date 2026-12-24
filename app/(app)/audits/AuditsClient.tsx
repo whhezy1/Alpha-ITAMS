@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import {
   ClipboardCheck,
   Plus,
-  X,
   ScanLine,
   Camera,
   CameraOff,
@@ -25,6 +24,7 @@ import {
 } from "lucide-react";
 import { completeCycleCount, createCycleCount, recordScan, resolveVariance, startCycleCount } from "@/app/actions/audits";
 import { dateShort, dateTime, relative } from "@/lib/format";
+import { Modal } from "@/components/Modal";
 import {
   Badge,
   Field,
@@ -546,19 +546,9 @@ export function AuditsClient({
       )}
 
       {newOpen && (
-        <div className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto p-4 sm:p-8">
-          <div className="fixed inset-0 bg-[#141414]/40 backdrop-blur-sm" onClick={() => setNewOpen(false)} />
-          <div className="relative my-auto w-full max-w-md rounded-2xl border border-line-strong bg-surface shadow-2xl">
-            <div className="flex items-center justify-between border-b border-line px-5 py-3">
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">Compliance</p>
-                <h2 className="text-[15px] font-semibold text-foreground">Plan a cycle count</h2>
-              </div>
-              <button type="button" onClick={() => setNewOpen(false)} className="grid h-8 w-8 place-items-center rounded-lg border border-line text-muted">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <form action={createCycleCount} onSubmit={() => setNewOpen(false)} className="space-y-3 p-5">
+        <Modal onClose={() => setNewOpen(false)} eyebrow="Compliance" title="Plan a cycle count" size="md">
+            <form action={createCycleCount} onSubmit={() => setNewOpen(false)} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
               <Field label="Count name" required>
                 <input name="name" required placeholder="e.g. Q2 2026 — Ikoyi HQ Count" className={inputClass} />
               </Field>
@@ -575,7 +565,8 @@ export function AuditsClient({
               <p className="rounded-lg border border-line bg-surface-raised/50 px-3 py-2 text-[10px] leading-relaxed text-muted-2">
                 Expected assets are calculated automatically from the chosen site. Completing the count flags every unscanned asset as a variance.
               </p>
-              <div className="flex justify-end gap-2 border-t border-line pt-3">
+              </div>
+              <div className="flex shrink-0 justify-end gap-2 border-t border-line px-5 py-3">
                 <button type="button" onClick={() => setNewOpen(false)} className={btn.secondary}>
                   Cancel
                 </button>
@@ -584,8 +575,7 @@ export function AuditsClient({
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

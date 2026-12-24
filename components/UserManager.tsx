@@ -11,10 +11,10 @@ import {
   Search,
   UserCheck,
   UserX,
-  X,
 } from "lucide-react";
 import { createUser, setUserActive, setUserPassword, updateUser } from "@/app/actions/admin";
 import { Avatar, Badge, Field, btn, cn, inputClass, selectClass } from "@/components/ui";
+import { Modal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
 
 export type RoleOption = {
@@ -60,34 +60,9 @@ function Overlay({
   wide?: boolean;
 }) {
   return (
-    <div className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto p-4 sm:p-8">
-      <div className="fixed inset-0 bg-[#141414]/40 backdrop-blur-sm" onClick={onClose} />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className={cn(
-          "relative my-auto w-full rounded-2xl border border-border bg-surface shadow-xl shadow-[#141414]/10",
-          wide ? "max-w-2xl" : "max-w-lg",
-        )}
-      >
-        <div className="flex items-center justify-between border-b border-border px-5 py-3">
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">{eyebrow}</p>
-            <h3 className="text-[15px] font-semibold text-foreground">{title}</h3>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="grid h-8 w-8 place-items-center rounded-lg border border-border text-muted transition hover:bg-surface-raised"
-            aria-label="Close"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
+    <Modal onClose={onClose} eyebrow={eyebrow} title={title} size={wide ? "xl" : "lg"}>
+      {children}
+    </Modal>
   );
 }
 
@@ -382,7 +357,8 @@ export function UserManager({
 
       {dialog?.type === "edit" && (
         <Overlay title={`Edit ${dialog.user.name}`} eyebrow="Backend · Users" onClose={() => setDialog(null)}>
-          <form onSubmit={(e) => handleUserSubmit(e, dialog.user.id)} className="space-y-3 px-5 py-4">
+          <form onSubmit={(e) => handleUserSubmit(e, dialog.user.id)} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4">
             {error && (
               <p role="alert" className="flex items-start gap-1.5 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-[12px] text-danger">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> {error}
@@ -408,7 +384,8 @@ export function UserManager({
                 leadership-only policy — this user will be an assignable identity (e.g. asset custodian) only.
               </p>
             )}
-            <div className="flex items-center justify-end gap-2 border-t border-border pt-3">
+            </div>
+            <div className="flex shrink-0 items-center justify-end gap-2 border-t border-border px-5 py-3">
               <button type="button" onClick={() => setDialog(null)} className={btn.secondary}>Cancel</button>
               <button type="submit" disabled={pending} className={btn.primary}>
                 {pending ? "Saving…" : "Save changes"}
@@ -420,7 +397,8 @@ export function UserManager({
 
       {dialog?.type === "create" && (
         <Overlay title="Create user account" eyebrow="Backend · Users" onClose={() => setDialog(null)}>
-          <form onSubmit={(e) => handleUserSubmit(e)} className="space-y-3 px-5 py-4">
+          <form onSubmit={(e) => handleUserSubmit(e)} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4">
             {error && (
               <p role="alert" className="flex items-start gap-1.5 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-[12px] text-danger">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> {error}
@@ -448,7 +426,8 @@ export function UserManager({
                 <input name="confirm" type="password" required minLength={8} autoComplete="new-password" className={inputClass} />
               </Field>
             </div>
-            <div className="flex items-center justify-end gap-2 border-t border-border pt-3">
+            </div>
+            <div className="flex shrink-0 items-center justify-end gap-2 border-t border-border px-5 py-3">
               <button type="button" onClick={() => setDialog(null)} className={btn.secondary}>Cancel</button>
               <button type="submit" disabled={pending} className={btn.primary}>
                 {pending ? "Creating…" : "Create user"}
@@ -460,7 +439,8 @@ export function UserManager({
 
       {dialog?.type === "password" && (
         <Overlay title={`Reset password — ${dialog.user.name}`} eyebrow="Backend · Users" onClose={() => setDialog(null)}>
-          <form onSubmit={(e) => handlePasswordSubmit(e, dialog.user.id)} className="space-y-3 px-5 py-4">
+          <form onSubmit={(e) => handlePasswordSubmit(e, dialog.user.id)} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4">
             {error && (
               <p role="alert" className="flex items-start gap-1.5 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-[12px] text-danger">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> {error}
@@ -479,7 +459,8 @@ export function UserManager({
                 <input name="confirm" type="password" required minLength={8} autoComplete="new-password" className={inputClass} />
               </Field>
             </div>
-            <div className="flex items-center justify-end gap-2 border-t border-border pt-3">
+            </div>
+            <div className="flex shrink-0 items-center justify-end gap-2 border-t border-border px-5 py-3">
               <button type="button" onClick={() => setDialog(null)} className={btn.secondary}>Cancel</button>
               <button type="submit" disabled={pending} className={btn.primary}>
                 {pending ? "Saving…" : "Set new password"}

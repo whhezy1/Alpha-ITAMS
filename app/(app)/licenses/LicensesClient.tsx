@@ -5,7 +5,6 @@ import { useMemo, useState } from "react";
 import {
   KeyRound,
   Plus,
-  X,
   Search,
   CalendarClock,
   AlertTriangle,
@@ -20,6 +19,7 @@ import {
 } from "lucide-react";
 import { assignSeat, reclaimSeat } from "@/app/actions/licenses";
 import { useToast } from "@/components/Toast";
+import { Modal } from "@/components/Modal";
 import { dateShort, daysUntil, money, relative } from "@/lib/format";
 import {
   Badge,
@@ -27,7 +27,6 @@ import {
   PageHeader,
   Panel,
   Progress,
-  SectionTitle,
   btn,
   cn,
   inputClass,
@@ -477,18 +476,7 @@ export function LicensesClient({
       </div>
 
       {assignOpen && (
-        <div className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto p-4 sm:p-8">
-          <div className="fixed inset-0 bg-[#141414]/40 backdrop-blur-sm" onClick={() => setAssignOpen(false)} />
-          <div className="relative my-auto w-full max-w-md rounded-2xl border border-line-strong bg-surface shadow-2xl">
-            <div className="flex items-center justify-between border-b border-line px-5 py-3">
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">Software</p>
-                <h2 className="text-[15px] font-semibold text-foreground">Assign a licence seat</h2>
-              </div>
-              <button type="button" onClick={() => setAssignOpen(false)} className="grid h-8 w-8 place-items-center rounded-lg border border-line text-muted">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+        <Modal onClose={() => setAssignOpen(false)} eyebrow="Software" title="Assign a licence seat" size="md">
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
@@ -500,8 +488,9 @@ export function LicensesClient({
                 toast?.toast({ title: "Seat assigned successfully" });
                 setAssignOpen(false);
               }}
-              className="space-y-3 p-5"
+              className="flex min-h-0 flex-1 flex-col overflow-hidden"
             >
+              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
               <Field label="Licence pool" required>
                 <select name="assetId" required className={selectClass}>
                   <option value="">Select licence…</option>
@@ -527,7 +516,8 @@ export function LicensesClient({
                 <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-brand" />
                 Assignment is blocked when the pool is at capacity or the user already holds an active seat.
               </p>
-              <div className="flex justify-end gap-2 border-t border-line pt-3">
+              </div>
+              <div className="flex shrink-0 justify-end gap-2 border-t border-line px-5 py-3">
                 <button type="button" onClick={() => setAssignOpen(false)} className={btn.secondary}>
                   Cancel
                 </button>
@@ -536,8 +526,7 @@ export function LicensesClient({
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

@@ -549,7 +549,7 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
             <SectionTitle title="QR asset label" hint="Scan with the mobile camera" />
             <div className="flex flex-col items-center p-4">
               <div className="rounded-xl border border-line bg-white p-3">
-                <img src={qrDataUrl} alt={`QR code for ${asset.tag}`} width={220} height={220} className="h-[220px] w-[220px]" />
+                <img src={qrDataUrl} alt={`QR code for ${asset.tag}`} width={220} height={220} className="h-auto w-full max-w-[220px]" />
               </div>
               <p className="mt-3 font-[family-name:var(--font-mono)] text-[13px] font-semibold text-foreground">{asset.tag}</p>
               <p className="text-[11px] text-muted">{asset.name}</p>

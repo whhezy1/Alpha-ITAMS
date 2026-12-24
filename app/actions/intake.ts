@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { clientIp, requireCan } from "@/lib/guard";
 import { writeAudit } from "@/lib/audit";
+import { checkPoPrice } from "@/lib/po-price";
 
 function str(fd: FormData, key: string): string | null {
   const v = fd.get(key);
@@ -229,13 +230,22 @@ export async function receiveStock(formData: FormData): Promise<ReceiveStockResu
     return fail("Warranty expiry date is required — fill in the date before receiving into stock.");
   }
 
+  const currency = canFinance ? (str(formData, "currency") ?? asset.currency ?? "NGN") : asset.currency ?? "NGN";
+
+  // Intake price gate: the cost being capitalised must reconcile with the PO.
+  const priceCheck = await checkPoPrice(purchaseOrderId, assetId, cost, currency);
+  if (!priceCheck) {
+    return fail("That purchase order no longer exists — choose a different PO before receiving into stock.");
+  }
+  if (!priceCheck.ok) return fail(priceCheck.error);
+
   await prisma.asset.update({
     where: { id: assetId },
     data: {
       status: "In Stock",
       purchaseOrderId,
       acquisitionCost: cost,
-      currency: canFinance ? (str(formData, "currency") ?? asset.currency ?? "NGN") : asset.currency ?? "NGN",
+      currency,
       purchaseDate,
       warrantyExpiry,
     },

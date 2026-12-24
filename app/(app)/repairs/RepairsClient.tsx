@@ -6,7 +6,6 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Wrench,
   Plus,
-  X,
   Timer,
   CheckCircle2,
   Truck,
@@ -20,6 +19,7 @@ import {
 } from "lucide-react";
 import { checkoutLoaner, openRepair, resolveRepair, returnLoaner } from "@/app/actions/repairs";
 import { useToast } from "@/components/Toast";
+import { Modal } from "@/components/Modal";
 import { CURRENCIES } from "@/lib/constants";
 import { dateShort, daysUntil, money, relative } from "@/lib/format";
 import {
@@ -27,7 +27,6 @@ import {
   Field,
   PageHeader,
   Panel,
-  SectionTitle,
   btn,
   cn,
   inputClass,
@@ -355,18 +354,7 @@ export function RepairsClient({
       </div>
 
       {newTicket && (
-        <div className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto p-4 sm:p-8">
-          <div className="fixed inset-0 bg-[#141414]/40 backdrop-blur-sm" onClick={() => setNewTicket(false)} />
-          <div className="relative my-auto w-full max-w-lg rounded-2xl border border-line-strong bg-surface shadow-2xl">
-            <div className="flex items-center justify-between border-b border-line px-5 py-3">
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">Service desk</p>
-                <h2 className="text-[15px] font-semibold text-foreground">Open a repair ticket</h2>
-              </div>
-              <button type="button" onClick={() => setNewTicket(false)} className="grid h-8 w-8 place-items-center rounded-lg border border-line text-muted">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+        <Modal onClose={() => setNewTicket(false)} eyebrow="Service desk" title="Open a repair ticket">
             <form
               action={async (fd) => {
                 try {
@@ -390,8 +378,9 @@ export function RepairsClient({
                   });
                 }
               }}
-              className="space-y-3 p-5"
+              className="flex min-h-0 flex-1 flex-col overflow-hidden"
             >
+              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
               <Field label="Asset" required>
                 <select
                   name="assetId"
@@ -411,7 +400,7 @@ export function RepairsClient({
               <Field label="Issue description" required>
                 <textarea autoFocus name="issue" required rows={3} placeholder="Describe the fault, symptoms, and field impact…" className={cn(inputClass, "h-auto py-2")} />
               </Field>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <Field label="Vendor / OEM">
                   <select name="vendorId" className={selectClass}>
                     <option value="">Unassigned</option>
@@ -439,7 +428,8 @@ export function RepairsClient({
                   </>
                 )}
               </div>
-              <div className="flex items-center justify-between border-t border-line pt-3">
+              </div>
+              <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-line px-5 py-3">
                 <p className="text-[10px] font-[family-name:var(--font-mono)] text-muted">
                   RMA number is auto-generated as RMA-XXXX-XXXX
                 </p>
@@ -453,23 +443,11 @@ export function RepairsClient({
                 </div>
               </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
 
       {newLoaner && (
-        <div className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto p-4 sm:p-8">
-          <div className="fixed inset-0 bg-[#141414]/40 backdrop-blur-sm" onClick={() => setNewLoaner(false)} />
-          <div className="relative my-auto w-full max-w-lg rounded-2xl border border-line-strong bg-surface shadow-2xl">
-            <div className="flex items-center justify-between border-b border-line px-5 py-3">
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">Continuity</p>
-                <h2 className="text-[15px] font-semibold text-foreground">Check out a loaner</h2>
-              </div>
-              <button type="button" onClick={() => setNewLoaner(false)} className="grid h-8 w-8 place-items-center rounded-lg border border-line text-muted">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+        <Modal onClose={() => setNewLoaner(false)} eyebrow="Continuity" title="Check out a loaner">
             <form
               action={async (fd) => {
                 try {
@@ -484,8 +462,9 @@ export function RepairsClient({
                   });
                 }
               }}
-              className="space-y-3 p-5"
+              className="flex min-h-0 flex-1 flex-col overflow-hidden"
             >
+              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
               <Field label="Loaner device (in stock only)" required>
                 <select name="assetId" required className={selectClass}>
                   <option value="">Select a device…</option>
@@ -513,7 +492,8 @@ export function RepairsClient({
               <p className="text-[10px] leading-relaxed text-muted-2">
                 Checking out a loaner moves the asset to Assigned and creates a custody trail entry. {stock.length} unit(s) currently available in the pool.
               </p>
-              <div className="flex justify-end gap-2 border-t border-line pt-3">
+              </div>
+              <div className="flex shrink-0 justify-end gap-2 border-t border-line px-5 py-3">
                 <button type="button" onClick={() => setNewLoaner(false)} className={btn.secondary}>
                   Cancel
                 </button>
@@ -522,8 +502,7 @@ export function RepairsClient({
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

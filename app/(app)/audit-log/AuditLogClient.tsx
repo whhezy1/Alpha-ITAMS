@@ -211,7 +211,7 @@ export function AuditLogClient({
                 className={cn(inputClass, "pl-8")}
               />
             </div>
-            <Field label="Actor" className="w-[160px]">
+            <Field label="Actor" className="w-full sm:w-[160px]">
               <select
                 value={actor}
                 onChange={(e) => {
@@ -228,7 +228,7 @@ export function AuditLogClient({
                 ))}
               </select>
             </Field>
-            <Field label="Entity" className="w-[150px]">
+            <Field label="Entity" className="w-full sm:w-[150px]">
               <select
                 value={entity}
                 onChange={(e) => {
@@ -245,7 +245,7 @@ export function AuditLogClient({
                 ))}
               </select>
             </Field>
-            <Field label="Action" className="w-[190px]">
+            <Field label="Action" className="w-full sm:w-[190px]">
               <select
                 value={action}
                 onChange={(e) => {

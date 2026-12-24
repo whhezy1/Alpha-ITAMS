@@ -8,11 +8,11 @@ import {
   CheckCircle2,
   Pencil,
   Search,
-  X,
 } from "lucide-react";
 import { updateAssetDetails } from "@/app/actions/assets";
 import { LIFECYCLE_STATES, STATUS_META } from "@/lib/constants";
 import { Badge, Field, StatusBadge, btn, cn, inputClass, selectClass } from "@/components/ui";
+import { Modal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
 
 export type ManagedAsset = {
@@ -342,35 +342,19 @@ export function AssetManager({
       </div>
 
       {editing && (
-        <div className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto p-4 sm:p-8">
-          <div className="fixed inset-0 bg-[#141414]/40 backdrop-blur-sm" onClick={() => setEditing(null)} />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Edit asset ${editing.tag}`}
-            className="relative my-auto w-full max-w-3xl rounded-2xl border border-border bg-surface shadow-xl shadow-[#141414]/10"
-          >
-            <div className="flex items-center justify-between border-b border-border px-5 py-3">
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">
-                  Backend · Assets checker
-                </p>
-                <h3 className="flex flex-wrap items-center gap-2 text-[15px] font-semibold text-foreground">
-                  Edit {editing.tag}
-                  <StatusBadge status={editing.status} />
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEditing(null)}
-                className="grid h-8 w-8 place-items-center rounded-lg border border-border text-muted transition hover:bg-surface-raised"
-                aria-label="Close"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="max-h-[78vh] overflow-y-auto px-5 py-4 scroll-thin">
+        <Modal
+          onClose={() => setEditing(null)}
+          eyebrow="Backend · Assets checker"
+          title={
+            <span className="flex flex-wrap items-center gap-2">
+              Edit {editing.tag}
+              <StatusBadge status={editing.status} />
+            </span>
+          }
+          size="2xl"
+        >
+            <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+              <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 scroll-thin">
               {error && (
                 <p role="alert" className="mb-3 flex items-start gap-1.5 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-[12px] text-danger">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> {error}
@@ -474,8 +458,8 @@ export function AssetManager({
                   />
                 </Field>
               </div>
-
-              <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3">
+              </div>
+              <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border px-5 py-3">
                 <div className="flex items-center gap-2">
                   <button type="button" onClick={() => setEditing(null)} className={btn.secondary}>Cancel</button>
                   <button type="submit" disabled={pending} className={btn.primary}>
@@ -484,8 +468,7 @@ export function AssetManager({
                 </div>
               </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

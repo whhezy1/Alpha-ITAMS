@@ -5,7 +5,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Trash2,
   Plus,
-  X,
   ShieldCheck,
   ShieldAlert,
   CheckCircle2,
@@ -21,6 +20,7 @@ import { approveDisposal, completeDisposal, requestDisposal } from "@/app/action
 import { dateShort, money, relative } from "@/lib/format";
 import { PrintButton } from "@/components/PrintButton";
 import { useToast } from "@/components/Toast";
+import { Modal } from "@/components/Modal";
 import {
   Badge,
   Field,
@@ -463,18 +463,7 @@ export function DisposalClient({
       </div>
 
       {newOpen && (
-        <div className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto p-4 sm:p-8">
-          <div className="fixed inset-0 bg-[#141414]/40 backdrop-blur-sm" onClick={() => setNewOpen(false)} />
-          <div className="relative my-auto w-full max-w-md rounded-2xl border border-line-strong bg-surface shadow-2xl">
-            <div className="flex items-center justify-between border-b border-line px-5 py-3">
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">Retirement</p>
-                <h2 className="text-[15px] font-semibold text-foreground">Raise a disposal request</h2>
-              </div>
-              <button type="button" onClick={() => setNewOpen(false)} className="grid h-8 w-8 place-items-center rounded-lg border border-line text-muted">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+        <Modal onClose={() => setNewOpen(false)} eyebrow="Retirement" title="Raise a disposal request" size="md">
             <form
               action={async (fd) => {
                 try {
@@ -489,8 +478,9 @@ export function DisposalClient({
                   });
                 }
               }}
-              className="space-y-3 p-5"
+              className="flex min-h-0 flex-1 flex-col overflow-hidden"
             >
+              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
               <Field label="Asset" required>
                 <select name="assetId" required className={selectClass}>
                   <option value="">Select asset…</option>
@@ -512,7 +502,8 @@ export function DisposalClient({
                 <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-warning" />
                 This creates an approval record. The asset remains in service until the Head of IT approves and signs the completion.
               </p>
-              <div className="flex justify-end gap-2 border-t border-line pt-3">
+              </div>
+              <div className="flex shrink-0 justify-end gap-2 border-t border-line px-5 py-3">
                 <button type="button" onClick={() => setNewOpen(false)} className={btn.secondary}>
                   Cancel
                 </button>
@@ -521,23 +512,11 @@ export function DisposalClient({
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
 
       {signFor && (
-        <div className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto p-4 sm:p-8">
-          <div className="fixed inset-0 bg-[#141414]/40 backdrop-blur-sm" onClick={() => setSignFor(null)} />
-          <div className="relative my-auto w-full max-w-lg rounded-2xl border border-line-strong bg-surface shadow-2xl">
-            <div className="flex items-center justify-between border-b border-line px-5 py-3">
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">Sanitization sign-off</p>
-                <h2 className="text-[15px] font-semibold text-foreground">Sign &amp; complete disposal</h2>
-              </div>
-              <button type="button" onClick={() => setSignFor(null)} className="grid h-8 w-8 place-items-center rounded-lg border border-line text-muted">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+        <Modal onClose={() => setSignFor(null)} eyebrow="Sanitization sign-off" title="Sign & complete disposal">
             <form
               action={async (fd) => {
                 try {
@@ -568,8 +547,9 @@ export function DisposalClient({
                   sigInputRef.current.value = canvasRef.current.toDataURL("image/png");
                 }
               }}
-              className="space-y-3 p-5"
+              className="flex min-h-0 flex-1 flex-col overflow-hidden"
             >
+              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
               <input type="hidden" name="requestId" value={signFor.id} />
               <input type="hidden" name="signatureData" ref={sigInputRef} defaultValue="" />
               <div className="rounded-lg border border-line bg-surface-raised/50 p-3">
@@ -610,7 +590,8 @@ export function DisposalClient({
                 Signing completes this disposal and moves the asset to Retired/Disposed. Your signature,
                 name, and timestamp are stored as the sanitization evidence.
               </p>
-              <div className="flex justify-end gap-2 border-t border-line pt-3">
+              </div>
+              <div className="flex shrink-0 justify-end gap-2 border-t border-line px-5 py-3">
                 <button type="button" onClick={() => setSignFor(null)} className={btn.secondary}>
                   Cancel
                 </button>
@@ -619,40 +600,29 @@ export function DisposalClient({
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
 
       {viewSigFor && (
-        <div className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto p-4 sm:p-8">
-          <div className="fixed inset-0 bg-[#141414]/40 backdrop-blur-sm" onClick={() => setViewSigFor(null)} />
-          <div className="relative my-auto w-full max-w-lg rounded-2xl border border-line-strong bg-surface shadow-2xl">
-            <div className="flex items-center justify-between border-b border-line px-5 py-3">
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">Signed disposal</p>
-                <h2 className="text-[15px] font-semibold text-foreground">{viewSigFor.tag}</h2>
+        <Modal onClose={() => setViewSigFor(null)} eyebrow="Signed disposal" title={viewSigFor.tag}>
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
+                <div className="rounded-lg border border-line bg-white p-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={viewSigFor.signatureData ?? ""} alt={`Signature by ${viewSigFor.signedBy ?? "Head of IT"}`} className="w-full" />
+                </div>
+                <p className="text-[11px] text-muted">
+                  Signed by <span className="font-medium text-foreground">{viewSigFor.signedBy ?? "Head of IT"}</span>
+                  {viewSigFor.signedAt ? ` · ${dateShort(viewSigFor.signedAt)}` : ""}
+                </p>
               </div>
-              <button type="button" onClick={() => setViewSigFor(null)} className="grid h-8 w-8 place-items-center rounded-lg border border-line text-muted">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="space-y-3 p-5">
-              <div className="rounded-lg border border-line bg-white p-2">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={viewSigFor.signatureData ?? ""} alt={`Signature by ${viewSigFor.signedBy ?? "Head of IT"}`} className="w-full" />
-              </div>
-              <p className="text-[11px] text-muted">
-                Signed by <span className="font-medium text-foreground">{viewSigFor.signedBy ?? "Head of IT"}</span>
-                {viewSigFor.signedAt ? ` · ${dateShort(viewSigFor.signedAt)}` : ""}
-              </p>
-              <div className="flex justify-end border-t border-line pt-3">
+              <div className="flex shrink-0 justify-end border-t border-line px-5 py-3">
                 <button type="button" onClick={() => setViewSigFor(null)} className={btn.secondary}>
                   Close
                 </button>
               </div>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

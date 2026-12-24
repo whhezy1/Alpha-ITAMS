@@ -152,7 +152,7 @@ export function StatCard({
           </span>
         )}
       </div>
-      <div className="mt-3 text-[26px] font-semibold leading-none tracking-tight text-foreground tabular">
+      <div className="mt-3 truncate text-[20px] font-semibold leading-tight tracking-tight text-foreground tabular sm:text-[26px] sm:leading-none">
         {value}
       </div>
       {sub && <div className="mt-2 text-xs text-muted">{sub}</div>}

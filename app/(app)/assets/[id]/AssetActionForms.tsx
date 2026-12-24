@@ -70,7 +70,7 @@ export function LifecycleActions({
             <input type="hidden" name="assetId" value={assetId} />
             <input type="hidden" name="toStatus" value={target} />
             {needsCustodian && (
-              <Field label="Custodian" className="w-[220px]">
+              <Field label="Custodian" className="w-full sm:w-[220px]">
                 <select name="custodianId" required className={selectClass}>
                   <option value="">Select custodian…</option>
                   <optgroup label="Account users">
@@ -211,7 +211,7 @@ export function OpenRepairInlineForm({
           className={cn(inputClass, "h-auto py-2")}
         />
       </Field>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <Field label="Vendor / OEM">
           <select name="vendorId" className={selectClass}>
             <option value="">Unassigned</option>
@@ -361,7 +361,7 @@ export function EditAssetForm({
       <Field label="Name">
         <input name="name" defaultValue={name} className={inputClass} />
       </Field>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <Field label="Serial">
           <input name="serial" defaultValue={serial ?? ""} className={inputClass} />
         </Field>

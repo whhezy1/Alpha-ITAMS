@@ -10,10 +10,10 @@ import {
   Plus,
   Search,
   Trash2,
-  X,
 } from "lucide-react";
 import { createSite, deleteSite, updateSite } from "@/app/actions/locations";
 import { Badge, Field, btn, cn, inputClass, selectClass } from "@/components/ui";
+import { Modal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
 
 export type SiteRow = {
@@ -261,32 +261,19 @@ export function LocationManager({
       </p>
 
       {editing && (
-        <div className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto p-4 sm:p-8">
-          <div className="fixed inset-0 bg-[#141414]/40 backdrop-blur-sm" onClick={() => setEditing(null)} />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={editing === "new" ? "Create location" : `Edit ${editing.name}`}
-            className="relative my-auto w-full max-w-lg rounded-2xl border border-border bg-surface shadow-xl shadow-[#141414]/10"
-          >
-            <div className="flex items-center justify-between border-b border-border px-5 py-3">
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">Backend · Locations</p>
-                <h3 className="text-[15px] font-semibold text-foreground">
-                  {editing === "new" ? "New location" : `Edit ${editing.name}`}
-                </h3>
-              </div>
-              <button type="button" onClick={() => setEditing(null)} className="grid h-8 w-8 place-items-center rounded-lg border border-border text-muted" aria-label="Close">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <form onSubmit={handleSubmit} className="space-y-3 p-5">
+        <Modal
+          onClose={() => setEditing(null)}
+          eyebrow="Backend · Locations"
+          title={editing === "new" ? "New location" : `Edit ${editing.name}`}
+        >
+            <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
               {error && (
                 <p role="alert" className="flex items-start gap-1.5 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-[12px] text-danger">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> {error}
                 </p>
               )}
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <Field label="Site code" required hint="e.g. HQ-IKO">
                   <input name="code" required defaultValue={editing !== "new" ? editing.code : ""} placeholder="HQ-IKO" className={inputClass} />
                 </Field>
@@ -294,7 +281,7 @@ export function LocationManager({
                   <input name="name" required defaultValue={editing !== "new" ? editing.name : ""} placeholder="e.g. Victoria Island Office" className={inputClass} />
                 </Field>
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <Field label="Type" required>
                   <select name="type" required defaultValue={editing !== "new" ? editing.type : ""} className={selectClass}>
                     <option value="">Select type…</option>
@@ -309,7 +296,7 @@ export function LocationManager({
                   <input name="city" required defaultValue={editing !== "new" ? editing.city : ""} placeholder="e.g. Lagos" className={inputClass} />
                 </Field>
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <Field label="Country" required>
                   <select name="countryId" required defaultValue={editing !== "new" ? editing.countryId : ""} className={selectClass}>
                     <option value="">Select country…</option>
@@ -331,7 +318,8 @@ export function LocationManager({
                   </select>
                 </Field>
               </div>
-              <div className="flex justify-end gap-2 border-t border-line pt-3">
+              </div>
+              <div className="flex shrink-0 justify-end gap-2 border-t border-line px-5 py-3">
                 <button type="button" onClick={() => setEditing(null)} className={btn.secondary}>
                   Cancel
                 </button>
@@ -340,8 +328,7 @@ export function LocationManager({
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

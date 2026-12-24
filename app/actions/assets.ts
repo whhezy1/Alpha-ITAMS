@@ -7,6 +7,7 @@ import { requireCan, clientIp } from "@/lib/guard";
 import { getSession } from "@/lib/session";
 import { writeAudit } from "@/lib/audit";
 import { normalizeMacAddress } from "@/lib/asset-quality";
+import { checkPoPrice } from "@/lib/po-price";
 
 function str(fd: FormData, key: string): string | null {
   const v = fd.get(key);
@@ -227,6 +228,10 @@ export async function transitionAsset(formData: FormData): Promise<TransitionRes
     if (!asset.acquisitionCost || !asset.purchaseOrderId) {
       return fail("Ordered assets need a purchase order and acquisition cost before stock intake — complete it in Procurement Intake.");
     }
+    // Same price gate as the Intake form, so the asset profile can't be used to
+    // receive an asset whose cost doesn't match the linked purchase order.
+    const priceCheck = await checkPoPrice(asset.purchaseOrderId, asset.id, asset.acquisitionCost, asset.currency ?? "NGN");
+    if (priceCheck && !priceCheck.ok) return fail(priceCheck.error);
   }
 
   if (toStatus === "Retired/Disposed") {

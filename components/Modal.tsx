@@ -1,16 +1,33 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+
+/**
+ * SSR-safe "are we on the client yet" — the server snapshot is `false` so the
+ * first client render matches the server HTML, then React re-renders with the
+ * portal once hydrated. Avoids a `setState`-in-effect lint error while keeping
+ * the exact same render sequence.
+ */
+const subscribe = () => () => {};
+const getSnapshot = () => true;
+const getServerSnapshot = () => false;
 
 type ModalProps = {
   onClose: () => void;
-  eyebrow: string;
-  title: string;
-  /** "lg" = compact dialog (custody-style). "xl" = wide data-entry dialog. */
-  size?: "lg" | "xl";
+  eyebrow?: React.ReactNode;
+  title: React.ReactNode;
+  /** "md" = narrow confirmation. "lg" = standard dialog. "xl" = wide data-entry. "2xl" = widest forms. */
+  size?: "md" | "lg" | "xl" | "2xl";
   children: React.ReactNode;
+};
+
+const SIZE_CLASS: Record<"md" | "lg" | "xl" | "2xl", string> = {
+  md: "max-w-md",
+  lg: "max-w-lg",
+  xl: "max-w-2xl",
+  "2xl": "max-w-3xl",
 };
 
 /**
@@ -29,9 +46,11 @@ type ModalProps = {
  * clipped above the scroll origin.
  */
 export function Modal({ onClose, eyebrow, title, size = "lg", children }: ModalProps) {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   if (!mounted) return null;
+  // Titles can carry markup (e.g. a status badge), so only derive an aria
+  // label when the title is plain text.
+  const label = typeof title === "string" ? title : undefined;
 
   return createPortal(
     <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto p-4 sm:p-8">
@@ -41,20 +60,23 @@ export function Modal({ onClose, eyebrow, title, size = "lg", children }: ModalP
         aria-hidden="true"
       />
       <div
-        className={`relative flex max-h-[85dvh] w-full flex-col rounded-2xl border border-line-strong bg-surface shadow-xl shadow-[#141414]/10 ${
-          size === "xl" ? "max-w-2xl" : "max-w-lg"
-        }`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        className={`relative flex max-h-[85dvh] w-full flex-col rounded-2xl border border-line-strong bg-surface shadow-xl shadow-[#141414]/10 ${SIZE_CLASS[size]}`}
       >
-        <div className="flex shrink-0 items-center justify-between border-b border-line px-5 py-3">
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">{eyebrow}</p>
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-3">
+          <div className="min-w-0">
+            {eyebrow && (
+              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">{eyebrow}</p>
+            )}
             <h2 className="text-[15px] font-semibold text-foreground">{title}</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="grid h-8 w-8 place-items-center rounded-lg border border-line text-muted transition hover:bg-surface-raised"
-            aria-label={`Close ${title}`}
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-line text-muted transition hover:bg-surface-raised"
+            aria-label={label ? `Close ${label}` : "Close dialog"}
           >
             <X className="h-4 w-4" />
           </button>

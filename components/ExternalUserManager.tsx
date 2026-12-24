@@ -11,7 +11,6 @@ import {
   Trash2,
   UserCheck,
   UserX,
-  X,
 } from "lucide-react";
 import {
   createExternalUser,
@@ -20,6 +19,7 @@ import {
   updateExternalUser,
 } from "@/app/actions/external-users";
 import { Avatar, Badge, Field, btn, cn, inputClass, selectClass } from "@/components/ui";
+import { Modal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
 
 export type ExternalRow = {
@@ -291,31 +291,13 @@ export function ExternalUserManager({
       </p>
 
       {editing && (
-        <div className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto p-4 sm:p-8">
-          <div className="fixed inset-0 bg-[#141414]/40 backdrop-blur-sm" onClick={() => setEditing(null)} />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={editing === "new" ? "Create external user" : `Edit ${editing.firstName} ${editing.lastName}`}
-            className="relative my-auto w-full max-w-lg rounded-2xl border border-border bg-surface shadow-xl shadow-[#141414]/10"
-          >
-            <div className="flex items-center justify-between border-b border-border px-5 py-3">
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">Backend · External users</p>
-                <h3 className="text-[15px] font-semibold text-foreground">
-                  {editing === "new" ? "New external user" : `Edit ${editing.firstName} ${editing.lastName}`}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEditing(null)}
-                className="grid h-8 w-8 place-items-center rounded-lg border border-border text-muted transition hover:bg-surface-raised"
-                aria-label="Close"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <form onSubmit={handleSubmit} className="space-y-3 px-5 py-4">
+        <Modal
+          onClose={() => setEditing(null)}
+          eyebrow="Backend · External users"
+          title={editing === "new" ? "New external user" : `Edit ${editing.firstName} ${editing.lastName}`}
+        >
+            <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4">
               {error && (
                 <p role="alert" className="flex items-start gap-1.5 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-[12px] text-danger">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> {error}
@@ -360,7 +342,8 @@ export function ExternalUserManager({
                   <input name="phone" type="tel" defaultValue={editing !== "new" ? (editing.phone ?? "") : ""} className={inputClass} />
                 </Field>
               </div>
-              <div className="flex items-center justify-end gap-2 border-t border-border pt-3">
+              </div>
+              <div className="flex shrink-0 items-center justify-end gap-2 border-t border-border px-5 py-3">
                 <button type="button" onClick={() => setEditing(null)} className={btn.secondary}>
                   Cancel
                 </button>
@@ -369,8 +352,7 @@ export function ExternalUserManager({
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

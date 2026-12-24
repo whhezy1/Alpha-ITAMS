@@ -356,7 +356,7 @@ export function AppShell({
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
-              className="group flex h-9 max-w-md flex-1 items-center gap-2 rounded-lg border border-border bg-[var(--surface)] px-3 text-left text-[12px] text-foreground transition hover:border-accent/60 hover:text-accent"
+              className="group flex h-9 min-w-0 max-w-md flex-1 items-center gap-2 rounded-lg border border-border bg-[var(--surface)] px-3 text-left text-[12px] text-foreground transition hover:border-accent/60 hover:text-accent"
             >
               <Search className="h-3.5 w-3.5 text-muted-2" />
               <span className="flex-1 truncate">Search assets, people, or jump to a module…</span>
@@ -366,7 +366,7 @@ export function AppShell({
               </span>
             </button>
 
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex shrink-0 items-center gap-2">
               <span className="hidden items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-[11px] text-muted md:flex">
                 <span>{flag}</span>
                 <span className="max-w-[120px] truncate">{user.siteName ?? "Group HQ"}</span>
