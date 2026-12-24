@@ -8,10 +8,10 @@ import {
   FileSpreadsheet,
   Loader2,
   Upload,
-  X,
 } from "lucide-react";
 import { importAssets, type ImportResult, type ImportRow } from "@/app/actions/assets";
 import { Badge, btn, cn, inputClass } from "@/components/ui";
+import { Modal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
 import type { Option } from "@/app/(app)/assets/AssetsClient";
 
@@ -298,26 +298,7 @@ export function ImportAssetsModal({
   }
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto p-4 sm:p-8">
-      <div className="fixed inset-0 bg-[#141414]/40 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative flex max-h-[85dvh] w-full max-w-3xl flex-col rounded-2xl border border-border bg-surface shadow-xl shadow-[#141414]/10">
-        <div className="flex items-center justify-between border-b border-border px-5 py-3">
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">
-              Bulk intake
-            </p>
-            <h2 className="text-[15px] font-semibold text-foreground">Import assets from CSV</h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="grid h-8 w-8 place-items-center rounded-lg border border-border text-muted transition hover:bg-surface-raised"
-            aria-label="Close import"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
+    <Modal onClose={onClose} eyebrow="Bulk intake" title="Import assets from CSV" size="xl">
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5 scroll-thin">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface-raised/60 px-3 py-2.5">
             <p className="text-[11px] leading-relaxed text-muted">
@@ -495,7 +476,6 @@ export function ImportAssetsModal({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

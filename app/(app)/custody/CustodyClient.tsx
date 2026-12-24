@@ -9,7 +9,6 @@ import {
   ArrowRightLeft,
   Undo2,
   Search,
-  X,
   CheckCircle2,
   Clock,
   UserRound,
@@ -21,6 +20,7 @@ import {
 } from "lucide-react";
 import { createHandover, returnAsset, signHandover } from "@/app/actions/custody";
 import { useToast } from "@/components/Toast";
+import { Modal } from "@/components/Modal";
 import { dateTime, relative } from "@/lib/format";
 import {
   Avatar,
@@ -507,18 +507,7 @@ export function CustodyClient({
 
       {/* New handover modal */}
       {newOpen && (
-        <div className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto p-4 sm:p-8">
-          <div className="fixed inset-0 bg-[#141414]/40 backdrop-blur-sm" onClick={() => setNewOpen(false)} />
-          <div className="relative my-auto w-full max-w-lg rounded-2xl border border-line-strong bg-surface shadow-2xl">
-            <div className="flex items-center justify-between border-b border-line px-5 py-3">
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">Custody</p>
-                <h2 className="text-[15px] font-semibold text-foreground">Create a handover</h2>
-              </div>
-              <button type="button" onClick={() => setNewOpen(false)} className="grid h-8 w-8 place-items-center rounded-lg border border-line text-muted">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+        <Modal onClose={() => setNewOpen(false)} eyebrow="Custody" title="Create a handover">
             <form
               action={async (fd) => {
                 try {
@@ -542,8 +531,9 @@ export function CustodyClient({
                   });
                 }
               }}
-              className="space-y-3 p-5"
+              className="flex min-h-0 flex-1 flex-col overflow-hidden"
             >
+              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
               <Field label="Asset" required>
                 <select
                   name="assetId"
@@ -587,7 +577,8 @@ export function CustodyClient({
               <Field label="Note">
                 <textarea name="notes" rows={2} placeholder="Reason for transfer, accessories included…" className={cn(inputClass, "h-auto py-2")} />
               </Field>
-              <div className="flex justify-end gap-2 border-t border-line pt-3">
+              </div>
+              <div className="flex shrink-0 justify-end gap-2 border-t border-line px-5 py-3">
                 <button type="button" onClick={() => setNewOpen(false)} className={btn.secondary}>
                   Cancel
                 </button>
@@ -596,24 +587,12 @@ export function CustodyClient({
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
 
       {/* Signature modal */}
       {signing && (
-        <div className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto p-4 sm:p-8">
-          <div className="fixed inset-0 bg-[#141414]/40 backdrop-blur-sm" onClick={() => setSigning(null)} />
-          <div className="relative my-auto w-full max-w-lg rounded-2xl border border-line-strong bg-surface shadow-2xl">
-            <div className="flex items-center justify-between border-b border-line px-5 py-3">
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">Digital signature</p>
-                <h2 className="text-[15px] font-semibold text-foreground">Acknowledge custody</h2>
-              </div>
-              <button type="button" onClick={() => setSigning(null)} className="grid h-8 w-8 place-items-center rounded-lg border border-line text-muted">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+        <Modal onClose={() => setSigning(null)} eyebrow="Digital signature" title="Acknowledge custody">
             <form
               action={async (fd) => {
                 try {
@@ -639,8 +618,9 @@ export function CustodyClient({
                   });
                 }
               }}
-              className="space-y-3 p-5"
+              className="flex min-h-0 flex-1 flex-col overflow-hidden"
             >
+              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
               <input type="hidden" name="custodyId" value={signing.id} />
               <input type="hidden" name="signatureData" ref={signatureRef} defaultValue="" />
               <input type="hidden" name="signedName" value={signedName} />
@@ -685,7 +665,8 @@ export function CustodyClient({
                     : "Draw your signature above to enable signing. On mobile, use your finger."}
                 </p>
               </div>
-              <div className="flex justify-end gap-2 border-t border-line pt-3">
+              </div>
+              <div className="flex shrink-0 justify-end gap-2 border-t border-line px-5 py-3">
                 <button type="button" onClick={() => setSigning(null)} className={btn.secondary}>
                   Cancel
                 </button>
@@ -701,8 +682,7 @@ export function CustodyClient({
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

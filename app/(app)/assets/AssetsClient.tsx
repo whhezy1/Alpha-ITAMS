@@ -24,6 +24,7 @@ import { createAsset } from "@/app/actions/assets";
 import { CATEGORY_KIND_LABEL, CURRENCIES, STATUS_META } from "@/lib/constants";
 import { dateShort, money } from "@/lib/format";
 import { ImportAssetsModal } from "@/components/ImportAssetsModal";
+import { Modal } from "@/components/Modal";
 import { useToast, queuePendingToast } from "@/components/Toast";
 import {
   Badge,
@@ -496,18 +497,7 @@ export default function AssetsClient({
 
       {/* New asset modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto p-4 sm:p-8">
-          <div className="fixed inset-0 bg-[#141414]/40 backdrop-blur-sm" onClick={closeModal} />
-          <div className="relative flex max-h-[85dvh] w-full max-w-2xl flex-col rounded-2xl border border-border bg-surface shadow-xl shadow-[#141414]/10">
-            <div className="flex items-center justify-between border-b border-line px-5 py-3">
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">New record</p>
-                <h2 className="text-[15px] font-semibold text-foreground">Register an asset</h2>
-              </div>
-              <button type="button" onClick={closeModal} className="grid h-8 w-8 place-items-center rounded-lg border border-line text-muted">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+        <Modal onClose={closeModal} eyebrow="New record" title="Register an asset" size="xl">
             <form
               ref={formRef}
               action={async (fd) => {
@@ -547,8 +537,9 @@ export default function AssetsClient({
                   formRef.current?.requestSubmit();
                 }
               }}
-              className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5"
+              className="flex min-h-0 flex-1 flex-col overflow-hidden"
             >
+              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Field label="Asset name" required className="sm:col-span-2">
                   <input name="name" required placeholder="e.g. Dell Latitude 7440 Laptop" className={inputClass} />
@@ -670,7 +661,8 @@ export default function AssetsClient({
                   />
                 </Field>
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-5 py-3 shrink-0">
                 <div className="flex flex-col gap-1">
                   <span className="text-[10px] text-muted-2">
                     Asset name, category, site, manufacturer, acquisition cost and purchase date
@@ -688,8 +680,7 @@ export default function AssetsClient({
                 </div>
               </div>
             </form>
-            </div>
-        </div>
+        </Modal>
       )}
       {importOpen && (
         <ImportAssetsModal
