@@ -91,7 +91,7 @@ export default async function TrackPage({
             <input
               name="tag"
               defaultValue={clean}
-              placeholder="AMG-IT-2026-0001 or serial number"
+              placeholder="AMG-IT-2027-0001 or serial number"
               aria-label="Asset tag or serial number"
               className={cn(inputClass, "h-10 pl-9 font-mono text-[13px]")}
             />
@@ -106,7 +106,8 @@ export default async function TrackPage({
             <p className="text-[13px] font-medium text-warning">No asset matched “{clean}”.</p>
             <p className="mt-1 text-[12px] leading-relaxed text-muted">
               Check the tag on the physical label — it looks like{" "}
-              <span className="font-mono text-foreground">AMG-IT-2026-0001</span>. If the
+              <span className="font-mono text-foreground">AMG-IT-2027-0001</span>{" "}
+              (older labels start with <span className="font-mono">AMG-IT-2026-</span>). If the
               problem continues, contact the IT service desk.
             </p>
           </div>

@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { clientIp, requireCan } from "@/lib/guard";
 import { writeAudit } from "@/lib/audit";
 import { checkPoPrice } from "@/lib/po-price";
+import { generatedIdYear } from "@/lib/id-year";
 
 function str(fd: FormData, key: string): string | null {
   const v = fd.get(key);
@@ -152,7 +153,7 @@ export async function createPurchaseOrder(formData: FormData): Promise<void> {
   if (!vendorId) throw new Error("Vendor is required.");
 
   const canFinance = session.can("finance:view");
-  const year = new Date().getFullYear();
+  const year = generatedIdYear();
 
   // Concurrent PO creation can compute the same next number; retry with a
   // fresh count on unique violation instead of failing the user.

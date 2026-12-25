@@ -489,7 +489,7 @@ export function AuditsClient({
                         void submitTag(tag);
                       }
                     }}
-                    placeholder="AMG-IT-2026-0001"
+                    placeholder="AMG-IT-2027-0001"
                     className={cn(inputClass, "font-[family-name:var(--font-mono)] uppercase")}
                   />
                 </Field>

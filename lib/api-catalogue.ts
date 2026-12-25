@@ -169,13 +169,13 @@ export const HTTP_ENDPOINTS: HttpEndpoint[] = [
     id: "track",
     group: "Public pages",
     method: "GET",
-    path: "/track?tag=AMG-IT-2026-0001",
+    path: "/track?tag=AMG-IT-2027-0001",
     title: "Public asset tracker",
     description:
       "Server-rendered public page: look up an asset by tag or serial and see a sanitized status card (tag, name, category, status, site, custodian, warranty dates). No pricing or financial fields are ever included.",
     access: "Public",
     secured: false,
-    curl: `curl "${PRODUCTION_BASE_URL}/track?tag=AMG-IT-2026-0001"`,
+    curl: `curl "${PRODUCTION_BASE_URL}/track?tag=AMG-IT-2027-0001"`,
     responses: ["200 text/html (asset card or not-found notice)"],
   },
 ];
@@ -281,7 +281,7 @@ export function buildOpenApiSpec(baseUrl: string) {
                 name: "tag",
                 in: "query",
                 required: true,
-                schema: { type: "string", example: "AMG-IT-2026-0001" },
+                schema: { type: "string", example: "AMG-IT-2027-0001" },
                 description: "Asset tag or serial number to look up.",
               },
             ]

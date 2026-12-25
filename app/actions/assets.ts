@@ -8,6 +8,7 @@ import { getSession } from "@/lib/session";
 import { writeAudit } from "@/lib/audit";
 import { normalizeMacAddress } from "@/lib/asset-quality";
 import { checkPoPrice } from "@/lib/po-price";
+import { generatedIdYear } from "@/lib/id-year";
 
 function str(fd: FormData, key: string): string | null {
   const v = fd.get(key);
@@ -57,7 +58,7 @@ const ALLOWED: Record<string, string[]> = {
 };
 
 async function nextTag(): Promise<string> {
-  const year = new Date().getFullYear();
+  const year = generatedIdYear();
   const prefix = `AMG-IT-${year}-`;
   const last = await prisma.asset.findFirst({
     where: { tag: { startsWith: prefix } },
@@ -701,7 +702,7 @@ export async function importAssets(rows: ImportRow[]): Promise<ImportResult> {
     externalByKey.set(`${ext.firstName} ${ext.lastName}`.trim().toLowerCase(), ext);
   });
 
-  const year = new Date().getFullYear();
+  const year = generatedIdYear();
   const prefix = `AMG-IT-${year}-`;
   const last = await prisma.asset.findFirst({
     where: { tag: { startsWith: prefix } },

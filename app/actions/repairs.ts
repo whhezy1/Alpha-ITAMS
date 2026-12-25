@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { clientIp, requireCan } from "@/lib/guard";
 import { writeAudit } from "@/lib/audit";
+import { generatedIdYear } from "@/lib/id-year";
 
 function str(fd: FormData, key: string): string | null {
   const v = fd.get(key);
@@ -46,8 +47,9 @@ export async function openRepair(formData: FormData): Promise<OpenRepairResult> 
   let ticket: Awaited<ReturnType<typeof prisma.repairTicket.create>> | null = null;
   for (let attempt = 0; attempt < 5 && !ticket; attempt++) {
     const count = await prisma.repairTicket.count();
-    const ticketNo = `RMA-${new Date().getFullYear()}-${String(201 + count)}`;
-    const rmaNumber = `RMA-${new Date().getFullYear()}-${String(1000 + count)}`;
+    const year = generatedIdYear();
+    const ticketNo = `RMA-${year}-${String(201 + count)}`;
+    const rmaNumber = `RMA-${year}-${String(1000 + count)}`;
     try {
       ticket = await prisma.repairTicket.create({
         data: {
