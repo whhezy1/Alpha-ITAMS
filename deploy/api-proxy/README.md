@@ -24,6 +24,5 @@ npx vercel link --yes --scope <your-vercel-scope> --project api-alphamead-itams
 npx vercel --prod --yes
 ```
 
-Legacy alias: `api-itams.vercel.app` can also be kept pointed at the same proxy
-for backward compatibility. The old `api-alpha-itams.vercel.app` address may
-307-redirect to the canonical backend domain.
+The legacy aliases (`api-itams.vercel.app`, `api-alpha-itams.vercel.app`) have
+been removed; `api-alphamead-itams.vercel.app` is the only backend address.

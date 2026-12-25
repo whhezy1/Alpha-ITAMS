@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
  *
  * The server list always names the canonical backend address in production.
  * Deriving it from the request URL would leak the internal deployment host when
- * the spec is fetched through the api-alphamead-itams.vercel.app (or legacy api-itams.vercel.app) rewrite proxy.
+ * the spec is fetched through the api-alphamead-itams.vercel.app rewrite proxy.
  */
 export async function GET(req: Request) {
   const url = new URL(req.url);

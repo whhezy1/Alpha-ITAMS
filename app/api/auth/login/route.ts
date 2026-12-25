@@ -51,7 +51,7 @@ function recordFailure(key: string): void {
 }
 
 export async function POST(req: Request) {
-  // The backend address (api-alphamead-itams.vercel.app (or legacy api-itams.vercel.app)) is backend-only: a successful
+  // The backend address (api-alphamead-itams.vercel.app) is backend-only: a successful
   // sign-in there lands in the API & Backend Showcase, never the main console.
   const landing = isBackendRequest(req.headers) ? "/api-docs" : "/dashboard";
   let email = "";

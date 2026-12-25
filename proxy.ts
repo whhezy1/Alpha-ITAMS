@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isBackendRequest } from "@/lib/request-host";
 
 /**
- * The backend addresses (api-alphamead-itams.vercel.app, legacy api-itams.vercel.app) are backend-only.
+ * The backend address (api-alphamead-itams.vercel.app) is backend-only.
  *
  * It serves the API & Backend Showcase, its HTTP endpoints, sign-in, the
  * manager access notice, and the public asset tracker — and nothing from the

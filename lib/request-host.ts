@@ -1,14 +1,13 @@
 /**
  * Hosts that serve the backend surface (the API & Backend Showcase).
  *
- * `api-alphamead-itams.vercel.app` is the permanent backend address (recommended).
- * `api-itams.vercel.app` is kept as a legacy alias during cutover.
+ * `api-alphamead-itams.vercel.app` is the permanent backend address.
  * A small Vercel project rewrites every path to the main deployment. Because
  * that project is a rewrite proxy, Vercel forwards the visitor's host in
  * `x-forwarded-host`, which is how the app knows it is being viewed at the
  * backend address rather than on the main site. See `deploy/api-proxy/`.
  */
-export const BACKEND_HOSTS = ["api-alphamead-itams.vercel.app", "api-itams.vercel.app"];
+export const BACKEND_HOSTS = ["api-alphamead-itams.vercel.app"];
 
 type HostHeaders = { get(name: string): string | null };
 
