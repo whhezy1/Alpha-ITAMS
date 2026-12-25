@@ -19,6 +19,8 @@ import {
   WifiOff,
   CheckCircle2,
   AlertTriangle,
+  Server,
+  ArrowUpRight,
 } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/guard";
@@ -67,6 +69,10 @@ export default async function SettingsPage() {
 
   const connected = connectors.filter((c) => c.status === "CONNECTED").length;
   const permissionKeys = Object.keys(PERMISSION_LABELS);
+
+  // The backend showcase entry point is deliberately hidden here (not in the
+  // nav) and only surfaced to the two roles that may open it.
+  const canOpenBackend = session.role.key === "super_admin" || session.role.key === "head_of_it";
 
   const kindGroups = ["END_USER", "INFRASTRUCTURE", "SOFTWARE"] as const;
 
@@ -339,6 +345,33 @@ export default async function SettingsPage() {
           </div>
         </Panel>
       </div>
+
+      {/* Hidden backend entry — Super Admin / Head of IT only */}
+      {canOpenBackend && (
+        <Panel className="mt-4">
+          <SectionTitle
+            title="Backend & API showcase"
+            hint="Endpoints, server actions, data model, and account administration"
+            action={<Badge tone="neutral">Restricted</Badge>}
+          />
+          <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-line bg-surface-raised text-muted">
+              <Server className="h-4 w-4" />
+            </span>
+            <p className="min-w-0 flex-1 text-[11px] leading-relaxed text-muted">
+              Open the backend showcase to manage user accounts and passwords, run the asset
+              checker, and browse every endpoint with live data. Visible to Super Admin and
+              Head of IT accounts only — other roles are refused at the page itself.
+            </p>
+            <a
+              href="/api-docs"
+              className={cn(btn.secondary, "h-8 shrink-0 px-3 text-[11px]")}
+            >
+              Open backend <ArrowUpRight className="h-3.5 w-3.5" />
+            </a>
+          </div>
+        </Panel>
+      )}
 
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-muted-2">
         <span className="flex items-center gap-1">
